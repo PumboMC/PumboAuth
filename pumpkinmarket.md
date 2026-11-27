@@ -1,8 +1,6 @@
-# PumboAuth
-
 Accounts and login for Pumpkin servers in offline mode. New players register with `/register`, returning ones log in with `/login`. Until then they wait at their spawn on a dark screen, hidden from others, unable to move or be hurt.
 
-![Register, log in, sessions and two-factor login](assets/market/demo.webp)
+> **Beta.** Try PumboAuth on a test server before you put players on it.
 
 ## Features
 
@@ -16,41 +14,41 @@ Accounts and login for Pumpkin servers in offline mode. New players register wit
 - **AuthMe import.** Takes over accounts from an AuthMe CSV export.
 - **Languages.** English and Polish built in, any other from `lang/<code>.yml`.
 
+## How it looks
+
+### A new player joins
+
+The title shows the command to type and the boss bar counts the seconds left.
+
+![A new player sees Welcome and /register](assets/market/register.png)
+
+### A player comes back
+
+Chat tells the player how many attempts are left after a wrong password.
+
+![A returning player sees Welcome back and /login](assets/market/login.png)
+
+### Sessions
+
+`/logout` ends the session, so the next login asks for the password again.
+
+![/register, /logout and /login in chat](assets/market/account.png)
+
+### Numbers for admins
+
+`/pa stats` counts the accounts, the logins and the players who are logging in now.
+
+![/pa stats](assets/market/stats.png)
+
 ## Commands
 
-| Command | What it does |
-| --- | --- |
-| `/register <password> <password>` | Create an account |
-| `/login <password> [code]` | Log in |
-| `/2fa enable\|confirm\|disable` | Turn two-factor login on or off |
-| `/changepassword <old> <new>` | Change the password |
-| `/logout` | End the session |
-| `/unregister <password>` | Remove the account |
-| `/premium <password>` | Switch the account to premium login |
+Players use `/register`, `/login`, `/2fa`, `/changepassword`, `/logout`, `/unregister` and `/premium`. `/pa help` lists the admin commands you may use; click one to type it. `/pa` is short for `/pumboauth`. Admin permissions are named `pumboauth:<command>` and default to operators. The [command list](https://github.com/PumboMC/PumboAuth/blob/main/docs/commands.md) has every argument and permission.
 
-| Admin command | What it does |
-| --- | --- |
-| `/pa forceregister <nick> <password>` | Create an account |
-| `/pa forcechangepassword <nick> <password>` | Set a password |
-| `/pa unregister <nick>` | Remove an account |
-| `/pa forcelogin <nick>` | Log in a player who is waiting |
-| `/pa unblock <ip\|nick>` | Clear failed logins |
-| `/pa reset2fa <nick>` | Turn off two-factor login |
-| `/pa import authme <file>` | Import accounts from AuthMe |
-| `/pa stats` / `reload` / `version` | Numbers, reload the config, show the version |
-
-`/pa help` shows every command you may use. `/pa` is short for `/pumboauth`. Admin permissions are named `pumboauth:<command>` and default to operators.
-
-## Screenshots
-
-![Welcome screen with /register](assets/market/register.webp)
-![Welcome back screen with /login](assets/market/login.webp)
-![Account created](assets/market/account-created.webp)
-![Two-factor login setup](assets/market/2fa.webp)
+![/pa help: the admin commands](assets/market/help.png)
 
 ## Installation
 
-Drop the file into `plugins/` and start the server. The config is created in `plugins/data/pumboauth/`.
+Drop the file into `plugins/` and start the server. PumboAuth creates its config in `plugins/data/pumboauth/`.
 
 ## Pumpkin versions
 
@@ -70,9 +68,18 @@ On a plain offline-mode server everyone logs in with a password, because the ser
 
 PumboAuth also runs on [PumboProx](https://github.com/PumboMC/PumboProx): one account for every server, login before any server sees the player, and premium players join without a password.
 
----
+## Project Pages
 
-PumboAuth is in beta. Try it on a test server before you put players on it.
-Source, documentation and issues: https://github.com/PumboMC/PumboAuth (GPL-3.0)
+- [Features](https://github.com/PumboMC/PumboAuth/blob/main/docs/features.md)
+- [Installation](https://github.com/PumboMC/PumboAuth/blob/main/docs/installation.md)
+- [Configuration](https://github.com/PumboMC/PumboAuth/blob/main/docs/configuration.md)
+- [Commands](https://github.com/PumboMC/PumboAuth/blob/main/docs/commands.md)
+- [How it works](https://github.com/PumboMC/PumboAuth/blob/main/docs/how-it-works.md)
+- [Changelog](https://github.com/PumboMC/PumboAuth/blob/main/CHANGELOG.md)
+- [Bug reports](https://github.com/PumboMC/PumboAuth/issues)
+
+## License
+
+PumboAuth is licensed under the GNU General Public License v3.0. It is not affiliated with Mojang, Microsoft or the Pumpkin project.
 
 [![PumboProx: everything you need to run a network on Pumpkin](assets/pumboprox.webp)](https://github.com/PumboMC/PumboProx)
