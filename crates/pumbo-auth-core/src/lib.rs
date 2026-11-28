@@ -5,10 +5,10 @@
 //!   carries out
 //! - [`commands`]: `/pumboauth` and its subcommands
 //! - [`rules`]: password and nickname rules
-//! - [`hashing`]: argon2id for new passwords; bcrypt, AuthMe `$SHA$` and plain
+//! - [`hashing`]: argon2id for new passwords; bcrypt, salted `$SHA$` and plain
 //!   SHA-256/512 for imported ones, upgraded on login
 //! - [`totp`]: two-factor login (RFC 6238), recovery codes, setup QR code on a map
-//! - [`import`]: AuthMe CSV exports
+//! - [`import`]: CSV exports of other login plugins
 //! - [`store`]: accounts, sessions, brute-force counters, registration limits
 //! - [`config`]: the `auth`, `sessions`, `nickname`, `premium`,
 //!   `two-factor`, `import` and `hashing` sections

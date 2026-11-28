@@ -1,5 +1,6 @@
-//! Password hashing. New passwords use argon2id (PHC string); imported hashes
-//! from AuthMe-style plugins are verified and can be upgraded on login.
+//! Password hashing. New passwords use argon2id (PHC string); hashes imported
+//! from other login plugins (bcrypt, salted SHA-256, plain SHA-256/512) are
+//! verified and can be upgraded on login.
 
 use argon2::password_hash::phc::PasswordHash;
 use argon2::password_hash::{PasswordHasher, PasswordVerifier};
@@ -13,8 +14,8 @@ use pumbo_common::util::{ct_eq, hex};
 pub enum HashFormat {
     Argon2,
     Bcrypt,
-    /// AuthMe `$SHA$salt$hash`: sha256(sha256(password) + salt).
-    AuthMeSha,
+    /// `$SHA$salt$hash`: sha256(sha256(password) + salt).
+    SaltedSha256,
     Sha256,
     Sha512,
     Unknown,
@@ -50,7 +51,7 @@ pub fn detect(stored: &str) -> HashFormat {
     } else if s.starts_with("$2a$") || s.starts_with("$2b$") || s.starts_with("$2y$") || s.starts_with("$2x$") {
         HashFormat::Bcrypt
     } else if s.starts_with("$SHA$") {
-        HashFormat::AuthMeSha
+        HashFormat::SaltedSha256
     } else if s.len() == 64 && s.chars().all(|c| c.is_ascii_hexdigit()) {
         HashFormat::Sha256
     } else if s.len() == 128 && s.chars().all(|c| c.is_ascii_hexdigit()) {
@@ -58,6 +59,45 @@ pub fn detect(stored: &str) -> HashFormat {
     } else {
         HashFormat::Unknown
     }
+}
+
+/// The highest argon2 parameters a stored hash may ask for (the limits of
+/// the `hashing` section): a hash from an import that asks for more is not
+/// checked, so it cannot make the plugin take gigabytes.
+const MAX_ARGON2: Argon2Settings = Argon2Settings { memory_kib: 262_144, iterations: 16, parallelism: 8 };
+
+/// Whether `stored` is a whole hash in one of the formats of [`detect`].
+pub fn is_valid(stored: &str) -> bool {
+    let s = stored.trim();
+    match detect(s) {
+        HashFormat::Argon2 => {
+            PasswordHash::new(s).is_ok_and(|h| h.salt.is_some() && h.hash.is_some() && argon2_within_limits(&h))
+        }
+        HashFormat::Bcrypt => {
+            s.len() == 60
+                && s.get(4..6).is_some_and(|cost| cost.bytes().all(|b| b.is_ascii_digit()))
+                && s.as_bytes().get(6) == Some(&b'$')
+                && s.get(7..)
+                    .is_some_and(|rest| rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'/'))
+        }
+        HashFormat::SaltedSha256 => {
+            let mut parts = s.split('$').filter(|p| !p.is_empty());
+            matches!(
+                (parts.next(), parts.next(), parts.next(), parts.next()),
+                (Some("SHA"), Some(_), Some(h), None) if h.len() == 64 && h.bytes().all(|b| b.is_ascii_hexdigit())
+            )
+        }
+        HashFormat::Sha256 | HashFormat::Sha512 => true,
+        HashFormat::Unknown => false,
+    }
+}
+
+fn argon2_within_limits(hash: &PasswordHash) -> bool {
+    Params::try_from(hash).is_ok_and(|p| {
+        p.m_cost() <= MAX_ARGON2.memory_kib
+            && p.t_cost() <= MAX_ARGON2.iterations
+            && p.p_cost() <= MAX_ARGON2.parallelism
+    })
 }
 
 fn argon2(settings: Argon2Settings) -> Result<Argon2<'static>, String> {
@@ -88,6 +128,9 @@ pub fn verify(password: &str, stored: &str, settings: Argon2Settings) -> Verify 
             let Ok(parsed) = PasswordHash::new(stored) else {
                 return Verify::Unsupported;
             };
+            if !argon2_within_limits(&parsed) {
+                return Verify::Unsupported;
+            }
             if Argon2::default().verify_password(password.as_bytes(), &parsed).is_ok() {
                 // Upgrade when the stored parameters differ from the configured ones.
                 let current = format!("m={},t={},p={}", settings.memory_kib, settings.iterations, settings.parallelism);
@@ -107,7 +150,7 @@ pub fn verify(password: &str, stored: &str, settings: Argon2Settings) -> Verify 
                 Err(_) => Verify::Unsupported,
             }
         }
-        HashFormat::AuthMeSha => {
+        HashFormat::SaltedSha256 => {
             let mut parts = stored.split('$').filter(|p| !p.is_empty());
             let (Some(_), Some(salt), Some(expected)) = (parts.next(), parts.next(), parts.next()) else {
                 return Verify::Unsupported;
@@ -170,10 +213,10 @@ mod tests {
     }
 
     #[test]
-    fn authme_sha() {
+    fn salted_sha256() {
         // sha256(sha256("hunter22") + salt), computed with Python hashlib
         let h = "$SHA$a1b2c3d4e5f60718$7eea1a3165d1bf71483f6a0fe371becbdfbab9e6d70ca0480b4ff5baadbcf881";
-        assert_eq!(detect(h), HashFormat::AuthMeSha);
+        assert_eq!(detect(h), HashFormat::SaltedSha256);
         assert_eq!(verify("hunter22", h, FAST), Verify::Ok { needs_rehash: true });
         assert_eq!(verify("Hunter22", h, FAST), Verify::Wrong);
     }
@@ -187,6 +230,21 @@ mod tests {
         assert_eq!(verify("hunter22", s256, FAST), Verify::Ok { needs_rehash: true });
         assert_eq!(verify("hunter22", &s512.to_uppercase(), FAST), Verify::Ok { needs_rehash: true });
         assert_eq!(verify("x", s512, FAST), Verify::Wrong);
+    }
+
+    #[test]
+    fn whole_hashes_only() {
+        assert!(is_valid("$2y$05$oac08OAD6QQQAftaNoKgLeRMW9f5V/AMQ60X77jtjS9NvH5k9qgIa"));
+        assert!(!is_valid("$2y$05$oac08OAD6QQQAftaNoKgLe"));
+        assert!(is_valid(&hash("hunter22", FAST).unwrap()));
+        assert!(!is_valid("$argon2id$v=19$m=19456"));
+        assert!(is_valid("$SHA$a1b2$7eea1a3165d1bf71483f6a0fe371becbdfbab9e6d70ca0480b4ff5baadbcf881"));
+        assert!(!is_valid("$SHA$a1b2$7eea"));
+        // an argon2 hash that asks for 4 GiB is refused, not computed
+        let huge =
+            "$argon2id$v=19$m=4194304,t=2,p=1$AQIDBAUGBwgJCgsMDQ4PEA$B+fhRLf+/pgEIF4pYfxUbTWe0UEkCxvetxUL2vm3E30";
+        assert!(!is_valid(huge));
+        assert_eq!(verify("hunter22", huge, FAST), Verify::Unsupported);
     }
 
     #[test]

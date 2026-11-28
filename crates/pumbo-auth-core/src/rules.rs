@@ -206,7 +206,7 @@ pub enum NickProblem {
     Blocked,
 }
 
-/// Validates a nickname. Bedrock prefixes (Floodgate) are stripped by the caller.
+/// Validates a nickname against the `nickname` section.
 pub fn check_nickname(name: &str, cfg: &NicknameCfg) -> Result<(), NickProblem> {
     let len = u32::try_from(name.chars().count()).unwrap_or(u32::MAX);
     if len < cfg.min_length || len > cfg.max_length || !name.chars().all(|c| cfg.allowed_chars.contains(c)) {

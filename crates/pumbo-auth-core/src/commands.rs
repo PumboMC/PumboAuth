@@ -10,7 +10,7 @@ use pumbo_common::text::Args;
 use crate::ID;
 use crate::flow::{Auth, Effect};
 use crate::hashing;
-use crate::import::parse_authme_csv;
+use crate::import::parse_csv;
 use crate::rules::check_password;
 use crate::store::{Account, Counter};
 
@@ -302,9 +302,9 @@ pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, no
     }
 }
 
-/// `import authme <file>` with the file's text.
+/// `import authme <file>` with the file's text (`authme` names the CSV format).
 pub fn import(auth: &Auth, text: &str, now: u64) -> Text {
-    let parsed = parse_authme_csv(text);
+    let parsed = parse_csv(text);
     let accounts: Vec<Account> = parsed
         .rows
         .iter()
