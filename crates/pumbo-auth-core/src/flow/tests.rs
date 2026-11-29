@@ -192,7 +192,17 @@ fn own_commands_are_always_cancelled() {
     let (cancel, fx) = b.command(U, "spawn", T0);
     assert!(cancel && said(&fx)[0].contains("Create an account first"));
     assert!(b.chat(U).0);
-    let (cancel, fx) = b.command(U, "pumboauth forceregister Bob secret", T0);
+    // admin commands too: the permissions belong to the name the player joined with
+    let (cancel, fx) = b.command(U, "pumboauth forcelogin Steve", T0);
+    assert!(cancel && said(&fx)[0].contains("Create an account first"), "{fx:?}");
+    assert!(!has(&fx, |e| matches!(e, Effect::Admin { .. })));
+    let mut w = auth();
+    w.join(info("Steve", U, false), Some(Hold::Holding), T0);
+    assert_eq!(w.command(U, "pa forceregister Bob secret", T0), (true, Vec::new()));
+    // once logged in, the layer runs them with the player's permissions
+    let mut c = auth();
+    register(&mut c);
+    let (cancel, fx) = c.command(U, "pumboauth forceregister Bob secret", T0 + 100_000);
     assert!(cancel);
     assert!(matches!(&fx[0], Effect::Admin { args, .. } if args[0] == "forceregister"));
 }
@@ -335,7 +345,8 @@ fn second_connection_is_refused() {
     a.join(info("Steve", U, false), None, T0);
     let (entry, fx) = a.pre_login("Steve", U, "1.2.3.4", Some(U), T0);
     assert!(matches!(entry, Entry::Refuse(t) if t.plain().contains("Join again")));
-    assert!(kicked(&fx).unwrap().contains("another place"));
+    // the connection at the prompt goes without waiting for its client
+    assert_eq!(fx, vec![Effect::Drop(U.into())]);
     let mut a = auth();
     let (entry, fx) = a.pre_login("Steve", U, "1.2.3.4", Some(U), T0);
     assert!(matches!(entry, Entry::Refuse(t) if t.plain().contains("already on the server")));
@@ -421,4 +432,260 @@ fn messages_in_the_language_of_the_client() {
     let fx = a.set_locale(other, Some("pl_PL"), T0 + 10);
     assert!(said(&fx)[0].contains("Załóż konto"), "{fx:?}");
     assert!(a.set_locale(other, Some("pl_pl"), T0 + 20).is_empty());
+}
+
+fn auth_on(store: pumbo_common::store::Result<Store>) -> Auth {
+    let lang = Lang::load(&[COMMON, crate::LANG], "en", Some("prefix: \"A » \"\n")).0;
+    Auth::new(settings(), lang, store)
+}
+
+#[test]
+fn a_reload_keeps_who_did_not_log_in_held() {
+    let path = std::env::temp_dir().join(format!("pumbo-auth-reload-{}.redb", std::process::id()));
+    let _ = std::fs::remove_file(&path);
+    let other = "0b4f1c2a-0000-3000-8000-000000000002";
+    {
+        let mut a = auth_on(Store::open(&path));
+        register(&mut a);
+        a.join(info("Alex", other, false), None, T0);
+        assert!(a.is_held(other));
+        // the unload releases the held player (Pumpkin cannot kick then)
+        assert_eq!(a.unload().iter().filter(|e| matches!(e, Effect::Unhold(_))).count(), 1);
+    }
+    let mut a = auth_on(Store::open(&path));
+    let fx = a.loaded(vec![info("Steve", U, false), info("Alex", other, false)], T0 + 5000);
+    assert!(!a.is_held(U), "logged in before the reload");
+    assert!(a.is_held(other), "not logged in before the reload: held again");
+    assert!(has(&fx, |e| matches!(e, Effect::Hold(u) if u == other)));
+    assert!(said(&fx).iter().any(|s| s.contains("Create an account")));
+    // the same UUID under another name is not the player who was logged in
+    let mut b = auth();
+    register(&mut b);
+    let mut c = Auth::new(settings(), b.lang.clone(), Ok(Store::in_memory()));
+    assert!(c.loaded(vec![info("Steve", U, false)], T0).iter().any(|e| matches!(e, Effect::Hold(_))));
+    drop(a);
+    let _ = std::fs::remove_file(&path);
+}
+
+#[test]
+fn a_locked_account_still_lets_its_owner_in() {
+    let mut a = auth();
+    register(&mut a);
+    a.leave(U);
+    let store = a.accounts().unwrap();
+    for i in 0..20 {
+        store.record_failure(Counter::Account, "Steve", T0 + i, a.cfg.auth.account_window_ms()).unwrap();
+    }
+    // nobody is refused at the door any more
+    assert_eq!(a.pre_login("Steve", U, "6.6.6.6", None, T0 + 100).0, Entry::Allow);
+    // another address: the password is not even checked
+    let mut j = info("Steve", U, false);
+    j.ip = "6.6.6.6".into();
+    a.join(j, None, T0 + 100);
+    assert!(
+        kicked(&cmd(&mut a, "login hunter22", T0 + 1000))
+            .unwrap()
+            .contains("Too many wrong passwords for this account")
+    );
+    a.leave(U);
+    // the owner's last address: logs in (the session was removed to test the password)
+    a.accounts().unwrap().delete_sessions("Steve").unwrap();
+    a.join(info("Steve", U, false), None, T0 + 2000);
+    assert!(finished(&cmd(&mut a, "login hunter22", T0 + 3000)));
+    a.leave(U);
+    // a session goes in without a password at all
+    let mut j = info("Steve", U, false);
+    j.ip = "6.6.6.6".into();
+    a.accounts().unwrap().create_session("Steve", "6.6.6.6", U, T0 + 999_999).unwrap();
+    assert!(!a.join(j, None, T0 + 4000).iter().any(|e| matches!(e, Effect::Hold(_))));
+}
+
+#[test]
+fn a_shared_address_gets_no_sessions_and_no_limits() {
+    let mut a = auth();
+    let mut j = info("Steve", U, false);
+    j.ip = "127.0.0.1".into();
+    let fx = a.join(j.clone(), None, T0);
+    assert!(has(&fx, |e| matches!(e, Effect::Log(l) if l.contains("players join from 127.0.0.1"))));
+    assert!(finished(&cmd(&mut a, "register hunter22 hunter22", T0 + 1000)));
+    a.leave(U);
+    // no session from the shared address: the password again
+    assert!(has(&a.join(j.clone(), None, T0 + 2000), |e| matches!(e, Effect::Hold(_))));
+    // wrong passwords do not block the address everybody comes from
+    for i in 0..12 {
+        a.leave(U);
+        a.join(j.clone(), None, T0 + 10_000 * (i + 1));
+        cmd(&mut a, "login wrong1", T0 + 10_000 * (i + 1) + 1000);
+    }
+    assert_eq!(a.pre_login("Alex", "", "127.0.0.1", None, T0 + 200_000).0, Entry::Allow);
+    // the log says it once
+    a.leave(U);
+    assert!(!has(&a.join(j, None, T0 + 300_000), |e| matches!(e, Effect::Log(_))));
+    assert!(shared_address("") && shared_address("::1") && !shared_address("10.0.0.5"));
+}
+
+#[test]
+fn expired_data_goes_every_hour() {
+    let mut a = auth();
+    let store = a.accounts().unwrap();
+    store.create_session("Steve", "1.2.3.4", U, T0 + 10).unwrap();
+    store.record_failure(Counter::Ip, "9.9.9.9", T0, 3_600_000).unwrap();
+    a.tick(T0);
+    // the first tick purges, the session is still valid then
+    assert!(a.accounts().unwrap().session_valid("Steve", "1.2.3.4", U, T0).unwrap());
+    a.tick(T0 + 1000);
+    let late = T0 + 9 * 3_600_000;
+    a.tick(late);
+    let s = a.accounts().unwrap();
+    assert!(!s.session_valid("Steve", "1.2.3.4", U, T0).unwrap(), "expired and removed");
+    assert_eq!(s.failures(Counter::Ip, "9.9.9.9", T0, u64::MAX).unwrap(), 0);
+}
+
+#[test]
+fn the_language_of_the_client_keeps_the_time_and_attempts() {
+    let mut a = auth();
+    a.others = vec![Lang::load(&[COMMON, crate::LANG], "pl", Some("prefix: \"A » \"\n")).0];
+    register(&mut a);
+    a.leave(U);
+    let mut j = info("Steve", U, false);
+    j.ip = "9.9.9.9".into();
+    a.join(j, None, T0 + 10_000);
+    cmd(&mut a, "login wrong1", T0 + 11_000);
+    cmd(&mut a, "login wrong2", T0 + 12_000);
+    let fx = a.set_locale(U, Some("pl_pl"), T0 + 13_000);
+    assert!(said(&fx)[0].contains("Zaloguj się"), "{fx:?}");
+    // one attempt left, as before the language changed
+    assert!(kicked(&cmd(&mut a, "login wrong3", T0 + 14_000)).is_some());
+    // and the clock was not reset
+    let mut b = auth();
+    b.join(info("Alex", U, false), None, T0);
+    b.others = a.others.clone();
+    b.set_locale(U, Some("pl_pl"), T0 + 50_000);
+    assert!(kicked(&b.tick(T0 + 60_000)).is_some());
+}
+
+#[test]
+fn two_factor_stays_when_the_server_turns_it_off() {
+    let mut a = auth();
+    register(&mut a);
+    let secret = totp::base32_encode(&totp::new_secret());
+    let store = a.accounts().unwrap();
+    let mut acc = store.account("Steve").unwrap().unwrap();
+    acc.totp_secret = Some(secret.clone());
+    store.put_account(&acc).unwrap();
+    a.cfg.two_factor.enabled = false;
+    a.leave(U);
+    let mut j = info("Steve", U, false);
+    j.ip = "9.9.9.9".into();
+    a.join(j, None, T0 + 10_000);
+    let fx = cmd(&mut a, "login hunter22", T0 + 11_000);
+    assert!(!finished(&fx) && said(&fx)[0].contains("Now enter the code"), "{fx:?}");
+    let fx = cmd(&mut a, &format!("2fa {}", code_for(&secret, T0 + 12_000)), T0 + 12_000);
+    assert!(finished(&fx));
+    // off on the server: no new setup, but the player can turn theirs off
+    assert!(said(&cmd(&mut a, "2fa enable hunter22", T0 + 13_000))[0].contains("turned off on this server"));
+    let code = code_for(&secret, T0 + 45_000);
+    // a code from the app typed with a space
+    let fx = cmd(&mut a, &format!("2fa disable {} {}", &code[..3], &code[3..]), T0 + 45_000);
+    assert!(said(&fx)[0].contains("Two-factor login is off"), "{fx:?}");
+}
+
+#[test]
+fn a_refused_player_stays_held_until_gone() {
+    let mut a = auth();
+    a.join(info("Notch", P, true), None, T0);
+    a.leave(P);
+    let other = "11111111-2222-4333-8444-555555555555";
+    let fx = a.join(info("Notch", other, true), None, T0 + 10);
+    assert!(kicked(&fx).unwrap().contains("taken by another account"));
+    // if another plugin cancels the kick, the player is still held and the time is up
+    assert!(a.is_held(other));
+    assert!(kicked(&a.tick(T0 + 20)).is_some());
+    assert!(a.command(other, "spawn", T0 + 20).0);
+}
+
+#[test]
+fn passwords_have_no_spaces() {
+    let mut a = auth();
+    a.join(info("Steve", U, false), None, T0);
+    assert!(said(&cmd(&mut a, "register my pass my pass", T0 + 1000))[0].contains("cannot contain spaces"));
+    assert!(finished(&cmd(&mut a, "register hunter22 hunter22", T0 + 2000)));
+    assert!(said(&cmd(&mut a, "changepassword hunter22 my new pass", T0 + 3000))[0].contains("cannot contain spaces"));
+    assert!(said(&cmd(&mut a, "unregister hunter 22", T0 + 4000))[0].contains("cannot contain spaces"));
+    a.leave(U);
+    let mut j = info("Steve", U, false);
+    j.ip = "9.9.9.9".into();
+    a.join(j, None, T0 + 10_000);
+    assert!(said(&cmd(&mut a, "login hunter 22", T0 + 11_000))[0].contains("cannot contain spaces"));
+    // nothing was counted as a wrong password
+    assert!(finished(&cmd(&mut a, "login hunter22", T0 + 12_000)));
+}
+
+#[test]
+fn password_commands_have_a_limit_per_minute() {
+    let mut a = auth();
+    register(&mut a);
+    let mut refused = 0u32;
+    for i in 0..12u64 {
+        let fx = cmd(&mut a, "changepassword wrong1 newpass1", T0 + 10_000 + i * 1000);
+        if said(&fx).iter().any(|s| s.contains("Wait a moment")) {
+            refused += 1;
+        }
+    }
+    // the registration a few seconds before counts in the same minute
+    assert_eq!(refused, 12 - (SECRETS_PER_MINUTE - 1));
+    // a minute later it works again
+    assert!(said(&cmd(&mut a, "cp hunter22 newpass1", T0 + 80_000))[0].contains("Password changed"));
+}
+
+#[test]
+fn the_first_login_sets_the_letter_case() {
+    use crate::commands::{Sender, run};
+    let mut a = auth();
+    let all = |_: &str| true;
+    let s = Sender { console: true, allowed: &all };
+    run(&mut a, &s, &["forceregister".into(), "steve".into(), "secret123".into()], "test", T0);
+    assert_eq!(a.pre_login("Steve", U, "1.2.3.4", None, T0).0, Entry::Allow);
+    a.join(info("Steve", U, false), None, T0);
+    assert!(finished(&cmd(&mut a, "login secret123", T0 + 1000)));
+    assert_eq!(a.accounts().unwrap().account("steve").unwrap().unwrap().name, "Steve");
+    a.leave(U);
+    // from then on the case is protected
+    assert!(matches!(a.pre_login("STEVE", U, "1.2.3.4", None, T0 + 2000).0, Entry::Refuse(_)));
+}
+
+#[test]
+fn a_database_of_a_newer_version_is_left_alone() {
+    let store = Store::in_memory();
+    store.write(|tx| pumbo_common::store::WriteExt::put_u64(tx, crate::store::META, "format", 99)).unwrap();
+    let a = auth_on(Ok(store));
+    assert!(a.accounts().is_none());
+    assert!(a.store_error.as_deref().unwrap().contains("newer PumboAuth"));
+    // a new one gets the current format
+    let a = auth();
+    let format =
+        a.store_ref().unwrap().read(|tx| pumbo_common::store::ReadExt::get_u64(tx, crate::store::META, "format"));
+    assert_eq!(format.unwrap(), Some(crate::store::FORMAT));
+}
+
+#[test]
+fn config_errors_refuse_logins() {
+    let mut a = auth();
+    a.config_error = Some("config.yml is not valid YAML".into());
+    assert!(
+        matches!(a.pre_login("Steve", U, "1.2.3.4", None, T0).0, Entry::Refuse(t) if t.plain().contains("not available"))
+    );
+    assert!(kicked(&a.join(info("Steve", U, false), None, T0)).is_some());
+}
+
+#[test]
+fn known_names_log_in_the_way_of_their_account() {
+    let mut a = auth();
+    assert_eq!(a.login_mode("Steve"), None);
+    register(&mut a);
+    assert_eq!(a.login_mode("steve"), Some(false));
+    a.join(info("Notch", P, true), None, T0);
+    assert_eq!(a.login_mode("Notch"), Some(true));
+    a.cfg.premium.enabled = false;
+    assert_eq!(a.login_mode("Notch"), None);
 }

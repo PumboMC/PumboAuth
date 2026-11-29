@@ -11,6 +11,8 @@
 //! | `sessions` | `name|ip` | `{uuid, expires}` |
 //! | `ip_failures`, `account_failures` | ip key / name key | `{count, since}` |
 //! | `registrations` | ip key | registration times |
+//! | `logged_in` | UUID | name key (text) of a player online and logged in |
+//! | `meta` | `format` | format of the data (u64) |
 //!
 //! Accounts are written durably; sessions, counters and caches with eventual
 //! durability. A damaged account record is an error, never "no account".
@@ -25,6 +27,12 @@ pub const SESSIONS: &str = "sessions";
 pub const IP_FAILS: &str = "ip_failures";
 pub const ACCOUNT_FAILS: &str = "account_failures";
 pub const REGISTRATIONS: &str = "registrations";
+pub const LOGGED_IN: &str = "logged_in";
+pub const META: &str = "meta";
+
+/// Format of the data this build writes. A database with a higher one comes
+/// from a newer PumboAuth and is not touched.
+pub const FORMAT: u64 = 1;
 
 #[derive(Debug, Clone, Default, PartialEq, Serialize, Deserialize)]
 #[serde(default)]
@@ -104,6 +112,18 @@ impl<'a> AuthStore<'a> {
         Self { store }
     }
 
+    /// Marks the database with [`FORMAT`]; an error when a newer PumboAuth
+    /// wrote it (this one could damage it).
+    pub fn check_format(&self) -> Result<()> {
+        match self.store.read(|tx| tx.get_u64(META, "format"))? {
+            Some(v) if v > FORMAT => Err(StoreError::new(format!(
+                "the database was written by a newer PumboAuth (data format {v}, this one knows {FORMAT}); update PumboAuth"
+            ))),
+            Some(_) => Ok(()),
+            None => self.store.write(|tx| tx.put_u64(META, "format", FORMAT)),
+        }
+    }
+
     // ----- accounts -----
 
     pub fn account(&self, name: &str) -> Result<Option<Account>> {
@@ -118,6 +138,16 @@ impl<'a> AuthStore<'a> {
     pub fn delete_account(&self, name: &str) -> Result<bool> {
         let key = name_key(name);
         self.store.write(|tx| delete_account(tx, &key))
+    }
+
+    /// Writes `acc` in place of the account `old` (removed with its premium
+    /// index entry and sessions), in one transaction.
+    pub fn replace_account(&self, old: &str, acc: &Account) -> Result<()> {
+        let old_key = name_key(old);
+        self.store.write(|tx| {
+            delete_account(tx, &old_key)?;
+            put_account(tx, acc)
+        })
     }
 
     /// Moves an account to a new nickname (premium name change), in one transaction.
@@ -148,12 +178,14 @@ impl<'a> AuthStore<'a> {
         })
     }
 
+    /// The premium account of a Mojang UUID; an index entry that does not
+    /// match its account counts as none.
     pub fn account_by_premium_uuid(&self, uuid: &str) -> Result<Option<Account>> {
-        let name = self.store.read(|tx| tx.get(PREMIUM, &uuid_key(uuid)))?;
-        match name {
-            Some(bytes) => self.account(&String::from_utf8_lossy(&bytes)),
-            None => Ok(None),
-        }
+        let key = uuid_key(uuid);
+        let name = self.store.read(|tx| tx.get(PREMIUM, &key))?;
+        let Some(bytes) = name else { return Ok(None) };
+        let acc = self.account(&String::from_utf8_lossy(&bytes))?;
+        Ok(acc.filter(|a| a.premium && a.premium_uuid.as_deref().is_some_and(|u| uuid_key(u) == key)))
     }
 
     pub fn count_accounts(&self) -> Result<u64> {
@@ -185,6 +217,33 @@ impl<'a> AuthStore<'a> {
     pub fn delete_sessions_of(&self, uuid: &str) -> Result<u64> {
         let uuid = uuid_key(uuid);
         self.store.write(|tx| tx.retain(SESSIONS, &mut |_, v| json_or_default::<Session>(v).uuid != uuid))
+    }
+
+    // ----- players logged in right now -----
+
+    /// A player is online and logged in (kept across a reload of the plugin).
+    pub fn mark_logged_in(&self, uuid: &str, name: &str) -> Result<()> {
+        let (key, name) = (uuid_key(uuid), name_key(name));
+        self.store.write_with(Durability::Eventual, |tx| tx.put(LOGGED_IN, &key, name.as_bytes()))
+    }
+
+    /// The player left (or has to log in again).
+    pub fn mark_left(&self, uuid: &str) -> Result<()> {
+        let key = uuid_key(uuid);
+        self.store.write_with(Durability::Eventual, |tx| tx.remove(LOGGED_IN, &key).map(|_| ()))
+    }
+
+    /// Whether this player was online and logged in under this name.
+    pub fn was_logged_in(&self, uuid: &str, name: &str) -> Result<bool> {
+        let key = uuid_key(uuid);
+        let stored = self.store.read(|tx| tx.get(LOGGED_IN, &key))?;
+        Ok(stored.is_some_and(|b| b == name_key(name).as_bytes()))
+    }
+
+    /// Forgets every entry but these UUIDs (players online right now).
+    pub fn keep_logged_in(&self, uuids: &[String]) -> Result<()> {
+        let keep: Vec<String> = uuids.iter().map(|u| uuid_key(u)).collect();
+        self.store.write(|tx| tx.retain(LOGGED_IN, &mut |k, _| keep.iter().any(|u| u == k)).map(|_| ()))
     }
 
     // ----- brute-force counters -----

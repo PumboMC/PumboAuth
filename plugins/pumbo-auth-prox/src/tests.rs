@@ -30,10 +30,15 @@ fn start(config: &str) -> PumboAuth {
     p
 }
 
-/// A player at the gates (no server yet), the client's language known.
+/// A player at the gates (no server yet), the client's language known, from
+/// an address of their own (the loopback address is shared: no sessions).
 fn joining(name: &str, locale: &str) -> PlayerId {
     let id = testing::add_player(name, None);
-    testing::with(|h| h.players.get_mut(&id).unwrap().settings = Some(testing::settings(locale)));
+    testing::with(|h| {
+        let p = h.players.get_mut(&id).unwrap();
+        p.settings = Some(testing::settings(locale));
+        p.connection.address = "203.0.113.7".into();
+    });
     id
 }
 

@@ -170,6 +170,9 @@ pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, no
                     Outcome::Import(file)
                 }
                 Action::ForceRegister | Action::ForceChangePassword => {
+                    if args.len() > 2 {
+                        return fail(auth, "auth-password-spaces", &Args::new());
+                    }
                     let password = args.get(1).cloned().unwrap_or_default();
                     if let Err(p) = check_password(&password, &nick, &auth.cfg.auth) {
                         let why = match p {
@@ -211,10 +214,11 @@ pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, no
                             acc
                         }
                     };
+                    // One transaction: the account never goes missing in between.
                     let saved = if sub.handler == Action::ForceRegister {
                         store.put_account(&acc)
                     } else {
-                        store.delete_account(&acc.name).and_then(|_| store.put_account(&acc))
+                        store.replace_account(&acc.name, &acc)
                     };
                     if let Err(e) = saved {
                         return db_error(auth, e);
@@ -273,8 +277,8 @@ pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, no
                             "admin-2fa-reset"
                         }
                     };
-                    // Removing first also drops the old premium index entry.
-                    if let Err(e) = store.delete_account(&acc.name).and_then(|_| store.put_account(&acc)) {
+                    // Replacing also drops the old premium index entry and the sessions.
+                    if let Err(e) = store.replace_account(&acc.name, &acc) {
                         return db_error(auth, e);
                     }
                     let cmd = style::command(format!("{LABEL} forcechangepassword {nick} <password>"));

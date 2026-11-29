@@ -216,3 +216,24 @@ pub fn kick(player: &Player, screen: &Text) {
         });
     }
 }
+
+/// Disconnects without waiting for the client to take the reason (a client
+/// that does not read would keep the plugin waiting for seconds).
+pub fn drop_connection(player: &Player) {
+    if let Some(java) = player.as_java() {
+        java.kick(JavaKickOptions {
+            reason: TextComponent::text(""),
+            log_to_console: false,
+            teardown_policy: SocketTeardownPolicy::DropConnection,
+        });
+    } else if let Some(bedrock) = player.as_bedrock() {
+        bedrock.kick(&BedrockKickOptions {
+            reason: BedrockDisconnectReason::Kicked,
+            message: String::new(),
+            skip_message: true,
+            filtered_message: String::new(),
+            log_to_console: false,
+            teardown_policy: SocketTeardownPolicy::DropConnection,
+        });
+    }
+}

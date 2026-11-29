@@ -59,6 +59,7 @@ pub fn apply(server: &Server, current: Option<&Player>, effects: Vec<Effect>) {
                 p.show_title(api::component(&title));
             }),
             Effect::Kick(uuid, t) => with_player(server, current, &uuid, |p| api::kick(p, &t)),
+            Effect::Drop(uuid) => with_player(server, current, &uuid, api::drop_connection),
         }
     }
 }

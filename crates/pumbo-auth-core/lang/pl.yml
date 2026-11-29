@@ -5,6 +5,7 @@
 # nową linię. Pusta wartość wyłącza komunikat.
 
 kick-db-error: "&cBaza logowania nie działa.{nl}&7Spróbuj później."
+kick-unavailable: "&cLogowanie jest teraz niedostępne.{nl}&7Spróbuj później."
 kick-nickname-invalid: "&cTen nick jest niedozwolony.{nl}&7Użyj od {0} do {1} liter, cyfr albo _."
 kick-nickname-blocked: "&cTen nick jest niedozwolony."
 kick-nickname-case: "&cTo konto jest zapisane jako &f{0}&c.{nl}&7Zmień nick z &f{1}&7 na &f{0}&7."
@@ -19,7 +20,6 @@ kick-unregistered: "&eTwoje konto zostało usunięte."
 kick-account-conflict: "&cTen nick zajmuje inne konto.{nl}&7Napisz do obsługi serwera."
 kick-already-online: "&cJesteś już na serwerze."
 kick-join-again: "&eByłeś jeszcze połączony.{nl}&7Wejdź za chwilę."
-kick-other-connection: "&ePołączono ponownie z innego miejsca."
 reload-join-again: PumboAuth jest przeładowywany. Wejdź na serwer ponownie.
 
 auth-register-prompt: "Załóż konto: {0}"
@@ -44,6 +44,7 @@ auth-password-too-short: "Hasło jest za krótkie: co najmniej {0} znaki."
 auth-password-too-long: "Hasło jest za długie: najwyżej {0} znaków."
 auth-password-unsafe: To hasło jest zbyt popularne. Wybierz inne.
 auth-password-name: Hasło nie może być twoim nickiem.
+auth-password-spaces: Hasło nie może zawierać spacji.
 auth-cooldown: Poczekaj chwilę, zanim spróbujesz znowu.
 auth-blocked: "Najpierw się zaloguj: {0}"
 auth-blocked-register: "Najpierw załóż konto: {0}"

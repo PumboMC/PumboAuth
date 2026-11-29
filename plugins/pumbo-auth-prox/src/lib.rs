@@ -109,6 +109,7 @@ fn uuid_in(e: &Effect) -> Option<&str> {
         | Effect::Say(u, _)
         | Effect::Bossbar(u, _)
         | Effect::Kick(u, _)
+        | Effect::Drop(u)
         | Effect::Finish(u)
         | Effect::Unhold(u) => Some(u),
         Effect::Title { uuid, .. } | Effect::Admin { uuid, .. } => Some(uuid),
@@ -210,7 +211,7 @@ impl PumboAuth {
     }
 
     pub fn start(&self, store: Result<Store, StoreError>) -> Result<(), String> {
-        let (cfg, mut warnings, found) = setup::load_config(&self.config_dir);
+        let setup::Loaded { cfg, mut warnings, found, error } = setup::load_config(&self.config_dir, &self.data_dir);
         if !found {
             log::info("PumboAuth: no config.yml in plugins/pumbo-auth/, using the defaults");
         }
@@ -224,6 +225,10 @@ impl PumboAuth {
         if let Some(why) = &auth.store_error {
             log::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
         }
+        if let Some(why) = &error {
+            log::error(&format!("PumboAuth: nobody can log in until config.yml loads: {why}"));
+        }
+        auth.config_error = error;
         for (name, aliases) in PLAYER_COMMANDS {
             let mut spec = Command::new(name).sensitive().usage(&format!("/{name}"));
             if PROMPT_COMMANDS.contains(name) {
@@ -262,7 +267,11 @@ impl PumboAuth {
     /// The number of warnings, or the error of a file that is not valid YAML
     /// (then the current settings stay).
     fn reload(&self) -> Result<usize, String> {
-        let (cfg, mut warnings, _) = setup::load_config(&self.config_dir);
+        let setup::Loaded { cfg, mut warnings, error, .. } = setup::load_config(&self.config_dir, &self.data_dir);
+        if let Some(e) = error {
+            log::warn(&format!("PumboAuth: reload refused, the current settings stay: {e}"));
+            return Err(e);
+        }
         let (lang, others, w) = setup::load_langs(&self.config_dir, &cfg);
         warnings.extend(w);
         if let Some(w) = warnings.iter().find(|w| w.fatal) {
@@ -275,6 +284,7 @@ impl PumboAuth {
         self.with(|s| {
             s.auth.reload(cfg.settings(), lang);
             s.auth.others = others;
+            s.auth.config_error = None;
         });
         Ok(warnings.len())
     }
@@ -339,6 +349,7 @@ impl PumboAuth {
                     }
                 }
                 Effect::Kick(_, t) => players::kick(id, text(&t)),
+                Effect::Drop(_) => players::kick(id, text(&Rich::default())),
                 Effect::Finish(_) | Effect::Unhold(_) => {
                     // Only a player this gate holds goes on (to the next gate or a server).
                     if held {
@@ -367,7 +378,28 @@ impl PumboAuth {
         match out {
             Some(Outcome::Reply(t, fx)) => {
                 reply(player, &t);
+                // `forcelogin`: the network hears about the login like any other.
+                let forced: Vec<(PlayerId, String, String)> = fx
+                    .iter()
+                    .filter_map(|e| if let Effect::Finish(u) = e { Some(u.clone()) } else { None })
+                    .filter_map(|u| {
+                        self.with(|s| {
+                            let id = *s.by_uuid.get(&u)?;
+                            Some((id, u, s.players.get(&id)?.name.clone()))
+                        })
+                        .flatten()
+                    })
+                    .collect();
                 self.apply(fx);
+                for (id, uuid, name) in forced {
+                    self.announce(
+                        id,
+                        &uuid,
+                        &name,
+                        Done { login: Some(AuthMethod::Password), registered: false },
+                        false,
+                    );
+                }
             }
             Some(Outcome::Reload) => {
                 let result = self.reload();
@@ -406,16 +438,27 @@ impl PumboAuth {
 
     /// A player's command line (without the slash) for the core.
     fn player_command(&self, id: PlayerId, line: &str) {
-        let Some(uuid) = self.with(|s| s.players.get(&id).map(|p| p.uuid.clone())).flatten() else {
-            // Not seen at the gate (the plugin was loaded later): known now.
+        let known = self.with(|s| s.players.get(&id).map(|p| p.uuid.clone()));
+        let Some(known) = known else {
+            reply(Some(id), &Rich::parse("&cPumboAuth is busy, please try again."));
+            return;
+        };
+        let Some(uuid) = known else {
+            // Not seen at the gate (the plugin was loaded later): known now. A
+            // player on a server got past the gates, so they are logged in.
             let Some(info) = players::get(id) else { return };
             let uuid = uuid_of(&info);
-            self.with(|s| {
+            let adopted = self.with(|s| {
                 s.auth.adopt(&uuid, &info.profile.name, &strip_port(&info.connection.address));
                 s.by_uuid.insert(uuid.clone(), id);
                 s.players.insert(id, Seen { uuid: uuid.clone(), name: info.profile.name.clone(), ..Seen::default() });
             });
-            return self.player_command(id, line);
+            if adopted.is_some() {
+                self.player_command(id, line);
+            } else {
+                reply(Some(id), &Rich::parse("&cPumboAuth is busy, please try again."));
+            }
+            return;
         };
         // The client may have changed its language, or the gate never saw it.
         let locale = players::get(id).and_then(|i| i.settings).map(|c| c.locale);
@@ -427,6 +470,7 @@ impl PumboAuth {
 
 impl pumbo_sdk::Plugin for PumboAuth {
     async fn init(&self) -> Result<(), String> {
+        pumbo_common::panic::install(|m| log::error(&format!("PumboAuth: {m}")));
         let store = Store::open(format!("{}/auth.redb", self.data_dir));
         self.start(store)
     }
@@ -439,10 +483,16 @@ impl pumbo_sdk::Plugin for PumboAuth {
         let ip = strip_port(&e.connection.address);
         // The UUID is not final yet (the proxy decides online or offline after
         // this); the premium-only check happens at the gate.
-        let r = self.with(|s| s.auth.pre_login(&e.name, "", &ip, None, now_ms()));
+        let r = self.with(|s| (s.auth.pre_login(&e.name, "", &ip, None, now_ms()), s.auth.login_mode(&e.name)));
         match r {
-            Some((Entry::Allow, _)) => PreLoginReply::Allow,
-            Some((Entry::Refuse(t), _)) => PreLoginReply::Deny(text(&t)),
+            Some(((Entry::Refuse(t), _), _)) => PreLoginReply::Deny(text(&t)),
+            // A known name logs in the way its account does, whatever the
+            // proxy's check of the name would say: a password account stays
+            // usable when its name becomes a Mojang name later, and a premium
+            // account always needs Mojang.
+            Some(((Entry::Allow, _), Some(true))) => PreLoginReply::ForceOnline,
+            Some(((Entry::Allow, _), Some(false))) => PreLoginReply::ForceOffline,
+            Some(((Entry::Allow, _), None)) => PreLoginReply::Allow,
             None => PreLoginReply::Deny(Text::Legacy(BUSY.into())),
         }
     }
@@ -467,17 +517,20 @@ impl pumbo_sdk::Plugin for PumboAuth {
             return GateReply::Deny(Text::Legacy(BUSY.into()));
         }
         let fx = self.track(&uuid, |a| a.join(info, None, now_ms())).unwrap_or_default();
+        let kick = fx.iter().find_map(|e| match e {
+            Effect::Kick(_, t) => Some(t.clone()),
+            _ => None,
+        });
+        if let Some(t) = kick {
+            // Refused at the gate: the proxy disconnects with the reason.
+            self.forget(p.id);
+            self.apply(fx.into_iter().filter(|e| matches!(e, Effect::Log(_))).collect());
+            return GateReply::Deny(text(&t));
+        }
         if !fx.iter().any(|e| matches!(e, Effect::Hold(_))) {
             self.with(|s| s.players.get_mut(&p.id).map(|seen| seen.held = false));
-            let kick = fx.iter().find_map(|e| match e {
-                Effect::Kick(_, t) => Some(t.clone()),
-                _ => None,
-            });
             self.apply(fx);
-            return match kick {
-                Some(t) => GateReply::Deny(text(&t)),
-                None => GateReply::Pass,
-            };
+            return GateReply::Pass;
         }
         if let Err(e) = enter(p.id) {
             log::warn(&format!("PumboAuth: {} cannot enter the virtual world: {e}", p.profile.name));

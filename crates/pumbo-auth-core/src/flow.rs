@@ -15,7 +15,7 @@ use std::collections::HashMap;
 use std::time::Duration;
 
 use pumbo_common::gate::Hold;
-use pumbo_common::id::{Uuid, name_key};
+use pumbo_common::id::{Uuid, ip_key_str, name_key};
 use pumbo_common::lang::Lang;
 use pumbo_common::rich::{Click, Line, Segment, Text};
 use pumbo_common::store::{Store, StoreError};
@@ -34,6 +34,11 @@ const UNKNOWN_FILTER_MS: u64 = 3000;
 const PENDING_TOTP_MS: u64 = 5 * 60_000;
 const PENDING_PREMIUM_MS: u64 = 30_000;
 const BOSSBAR_EVERY_MS: u64 = 1000;
+/// Expired sessions and counters are removed this often.
+const PURGE_EVERY_MS: u64 = 3_600_000;
+/// Commands that hash a password, per player and minute (hashing is the
+/// costly part of a login, and it runs where the server runs plugins).
+const SECRETS_PER_MINUTE: u32 = 8;
 /// How far a player at the prompt may move before being put back. Not
 /// Pumpkin's movement lock: that answers every movement with a teleport, and
 /// the client answers every teleport with a movement (a loop).
@@ -87,6 +92,9 @@ pub enum Effect {
     /// The countdown bar (`None` removes it).
     Bossbar(String, Option<(Text, f32)>),
     Kick(String, Text),
+    /// Disconnect without waiting for the client to take the reason: a
+    /// connection that is not logged in and is replaced by a new one.
+    Drop(String),
     /// Done with the player: release them unless PumboFilter still holds them.
     Finish(String),
     /// Release at once (the plugin is being unloaded).
@@ -144,10 +152,35 @@ struct Player {
     premium: bool,
     state: State,
     last_secret: u64,
+    /// Commands that hashed a password in the current minute: (count, start).
+    secrets: (u32, u64),
     pending: Option<Pending>,
     bar_at: u64,
     /// Index into [`Auth::others`].
     lang: Option<usize>,
+}
+
+impl Player {
+    fn new(name: &str, ip: &str, premium: bool, lang: Option<usize>) -> Self {
+        Self {
+            name: name.to_string(),
+            ip: ip.to_string(),
+            premium,
+            state: State::Free,
+            last_secret: 0,
+            secrets: (0, 0),
+            pending: None,
+            bar_at: 0,
+            lang,
+        }
+    }
+}
+
+/// An address many players share: the loopback address of a proxy on the
+/// same machine that does not forward player addresses, or none at all.
+/// Sessions and the limits per address leave it out.
+pub fn shared_address(ip: &str) -> bool {
+    ip.trim().parse::<std::net::IpAddr>().map_or(true, |a| a.is_loopback() || a.is_unspecified())
 }
 
 /// Counters for `/pumboauth stats`.
@@ -173,6 +206,13 @@ pub struct Auth {
     /// Names of the admin command (`pumboauth` and its aliases).
     pub admin_names: Vec<String>,
     pub stats: Stats,
+    /// Why logins are refused although the database works (a config.yml that
+    /// does not load and has no good copy).
+    pub config_error: Option<String>,
+    /// The log said once that players share an address.
+    warned_shared: bool,
+    /// When expired data was last removed.
+    purged_at: u64,
 }
 
 fn key(uuid: &str) -> String {
@@ -181,6 +221,7 @@ fn key(uuid: &str) -> String {
 
 impl Auth {
     pub fn new(cfg: AuthSettings, lang: Lang, store: pumbo_common::store::Result<Store>) -> Self {
+        let store = store.and_then(|s| AuthStore::new(&s).check_format().map(|()| s));
         let (store, store_error) = match store {
             Ok(s) => (Some(s), None),
             Err(e) => (None, Some(e.to_string())),
@@ -194,6 +235,9 @@ impl Auth {
             players: HashMap::new(),
             admin_names: vec!["pumboauth".into()],
             stats: Stats::default(),
+            config_error: None,
+            warned_shared: false,
+            purged_at: 0,
         }
     }
 
@@ -223,7 +267,8 @@ impl Auth {
     }
 
     /// The client's language became known after the join: messages from now on
-    /// use it, and a player at the prompt gets it again in that language.
+    /// use it, and a player at the prompt gets it again in that language (the
+    /// time and the attempts left stay as they are).
     pub fn set_locale(&mut self, uuid: &str, locale: Option<&str>, now: u64) -> Vec<Effect> {
         let uuid = key(uuid);
         let lang = pumbo_common::lang::index_for_locale(&self.others, locale);
@@ -233,26 +278,48 @@ impl Auth {
         }
         p.lang = lang;
         let State::Prompt { step, .. } = p.state else { return Vec::new() };
-        self.as_player(lang, |a| a.prompt(&uuid, step, now))
+        self.as_player(lang, |a| a.prompt_texts(&uuid, step, now))
     }
 
     pub fn accounts(&self) -> Option<AuthStore<'_>> {
         self.store.as_ref().map(AuthStore::new)
     }
 
-    /// Players already online when the plugin loads: logged in.
+    /// A player online who is logged in already: on Pumpkin one who was logged
+    /// in before a reload of the plugin ([`Auth::loaded`]), on PumboProx one
+    /// past the gates.
     pub fn adopt(&mut self, uuid: &str, name: &str, ip: &str) {
-        let p = Player {
-            name: name.to_string(),
-            ip: ip.to_string(),
-            premium: false,
-            state: State::Free,
-            last_secret: 0,
-            pending: None,
-            bar_at: 0,
-            lang: None,
-        };
-        self.players.insert(key(uuid), p);
+        self.players.insert(key(uuid), Player::new(name, ip, false, None));
+        self.mark_logged_in(uuid, name);
+    }
+
+    /// The plugin loads with players online (a reload): who was logged in stays
+    /// logged in, everyone else joins again (a session or premium lets them in,
+    /// the others are held and asked to log in).
+    pub fn loaded(&mut self, online: Vec<JoinInfo>, now: u64) -> Vec<Effect> {
+        let uuids: Vec<String> = online.iter().map(|i| i.uuid.clone()).collect();
+        let mut fx = Vec::new();
+        for info in online {
+            let was = self.accounts().is_some_and(|s| s.was_logged_in(&info.uuid, &info.name).unwrap_or(false));
+            if was && self.cfg.auth.enabled {
+                self.adopt(&info.uuid, &info.name, &info.ip);
+            } else {
+                fx.extend(self.join(info, None, now));
+            }
+        }
+        if let Some(s) = self.accounts()
+            && let Err(e) = s.keep_logged_in(&uuids)
+        {
+            fx.push(Effect::Log(format!("cannot update the players logged in: {e}")));
+        }
+        fx
+    }
+
+    /// Kept in the database, so a reload of the plugin knows who was logged in.
+    fn mark_logged_in(&self, uuid: &str, name: &str) {
+        if let Some(s) = self.accounts() {
+            let _ = s.mark_logged_in(uuid, name);
+        }
     }
 
     pub fn holding(&self, uuid: &str) -> Hold {
@@ -324,11 +391,14 @@ impl Auth {
         if !self.cfg.auth.enabled {
             return (Entry::Allow, Vec::new());
         }
+        if self.config_error.is_some() {
+            return (Entry::Refuse(self.text("kick-unavailable")), Vec::new());
+        }
         if let Some(old) = online {
-            // One player never plays on two connections.
+            // One player never plays on two connections. The one at the prompt
+            // goes at once, without waiting for a client that may not read.
             if self.is_held(old) {
-                let fx = vec![Effect::Kick(key(old), self.text("kick-other-connection"))];
-                return (Entry::Refuse(self.text("kick-join-again")), fx);
+                return (Entry::Refuse(self.text("kick-join-again")), vec![Effect::Drop(key(old))]);
             }
             return (Entry::Refuse(self.text("kick-already-online")), Vec::new());
         }
@@ -352,25 +422,24 @@ impl Auth {
         };
         let a = &self.cfg.auth;
         if a.ip_bruteforce_max > 0
+            && !shared_address(ip)
             && store.failures(Counter::Ip, ip, now, a.ip_window_ms()).unwrap_or(0) >= a.ip_bruteforce_max
         {
             return (Entry::Refuse(self.text("kick-ip-blocked")), Vec::new());
         }
+        // Too many wrong passwords for an account lock its password, not the
+        // player: a session, premium and the owner's last address still get in.
         match account {
             Some(acc) => {
-                if self.cfg.nickname.case_protection && acc.name != name {
+                // The first login of an account made by an admin or an import
+                // sets its letter case.
+                if self.cfg.nickname.case_protection && acc.name != name && acc.last_login > 0 {
                     let args = Args::new().arg(&acc.name).arg(name);
                     return (Entry::Refuse(self.text_args("kick-nickname-case", &args)), Vec::new());
                 }
                 let offline = Uuid::parse(uuid).is_some_and(|u| u.version() == 3);
                 if acc.premium && offline && self.cfg.nickname.premium_protection {
                     return (Entry::Refuse(self.text("kick-premium-offline")), Vec::new());
-                }
-                if a.account_bruteforce_max > 0
-                    && store.failures(Counter::Account, name, now, a.account_window_ms()).unwrap_or(0)
-                        >= a.account_bruteforce_max
-                {
-                    return (Entry::Refuse(self.text("kick-account-locked")), Vec::new());
                 }
             }
             None if a.disable_registrations => {
@@ -379,6 +448,18 @@ impl Auth {
             None => {}
         }
         (Entry::Allow, Vec::new())
+    }
+
+    /// How a known name logs in on a proxy that checks names with Mojang:
+    /// `Some(true)` for a premium account (always with Mojang), `Some(false)`
+    /// for a password account (never), `None` for a name without an account
+    /// (the proxy decides).
+    pub fn login_mode(&self, name: &str) -> Option<bool> {
+        if !self.cfg.auth.enabled {
+            return None;
+        }
+        let acc = self.accounts()?.account(name).ok()??;
+        if acc.premium { self.cfg.premium.enabled.then_some(true) } else { acc.hash.is_some().then_some(false) }
     }
 
     /// A player joins. `filter`: PumboFilter's answer about them (`None`: no
@@ -391,32 +472,34 @@ impl Auth {
     fn join_as(&mut self, info: JoinInfo, filter: Option<Hold>, lang: Option<usize>, now: u64) -> Vec<Effect> {
         let uuid = key(&info.uuid);
         let premium = info.authenticated && self.cfg.premium.enabled && self.cfg.premium.forwarded_profiles;
-        let mut p = Player {
-            name: info.name.clone(),
-            ip: info.ip.clone(),
-            premium,
-            state: State::Free,
-            last_secret: 0,
-            pending: None,
-            bar_at: 0,
-            lang,
-        };
+        let mut p = Player::new(&info.name, &info.ip, premium, lang);
         if !self.cfg.auth.enabled {
             self.players.insert(uuid, p);
             return Vec::new();
         }
+        if self.config_error.is_some() {
+            return self.refuse(uuid, p, "kick-unavailable", now);
+        }
         let Some(store) = self.store.as_ref().map(AuthStore::new) else {
-            self.players.insert(uuid.clone(), p);
-            return vec![Effect::Kick(uuid, self.text("kick-db-error"))];
+            return self.refuse(uuid, p, "kick-db-error", now);
         };
         let mut fx = Vec::new();
+        let shared = shared_address(&info.ip);
+        if shared && !self.warned_shared {
+            self.warned_shared = true;
+            let ip = if info.ip.trim().is_empty() { "an unknown address" } else { info.ip.as_str() };
+            fx.push(Effect::Log(format!(
+                "players join from {ip}, an address they share (a proxy or tunnel that does not pass on their own?): sessions and the limits per address are off for them"
+            )));
+        }
         let account = if premium {
             match self.premium_account(&store, &info, now) {
                 Ok(PremiumJoin::LoggedIn(log)) => {
                     fx.extend(log.map(Effect::Log));
                     self.stats.premium += 1;
                     fx.push(self.say(&uuid, style::success(&self.lang, "auth-premium-login", &Args::new())));
-                    self.players.insert(uuid, p);
+                    self.players.insert(uuid.clone(), p);
+                    self.mark_logged_in(&uuid, &info.name);
                     return fx;
                 }
                 Ok(PremiumJoin::Password(acc)) => {
@@ -425,33 +508,27 @@ impl Auth {
                     fx.push(self.say(&uuid, style::info(&self.lang, "auth-premium-hint", &hint)));
                     Some(acc)
                 }
-                Ok(PremiumJoin::Conflict) => {
-                    self.players.insert(uuid.clone(), p);
-                    return vec![Effect::Kick(uuid, self.text("kick-account-conflict"))];
-                }
-                Err(_) => {
-                    self.players.insert(uuid.clone(), p);
-                    return vec![Effect::Kick(uuid, self.text("kick-db-error"))];
-                }
+                Ok(PremiumJoin::Conflict) => return self.refuse(uuid, p, "kick-account-conflict", now),
+                Err(_) => return self.refuse(uuid, p, "kick-db-error", now),
             }
         } else {
             match store.account(&info.name) {
                 Ok(a) => a,
-                Err(_) => {
-                    self.players.insert(uuid.clone(), p);
-                    return vec![Effect::Kick(uuid, self.text("kick-db-error"))];
-                }
+                Err(_) => return self.refuse(uuid, p, "kick-db-error", now),
             }
         };
         if let Some(acc) = &account {
             if acc.premium && !premium && self.cfg.nickname.premium_protection {
-                self.players.insert(uuid.clone(), p);
-                return vec![Effect::Kick(uuid, self.text("kick-premium-offline"))];
+                return self.refuse(uuid, p, "kick-premium-offline", now);
             }
-            if self.cfg.sessions.enabled && store.session_valid(&info.name, &info.ip, &uuid, now).unwrap_or(false) {
+            if self.cfg.sessions.enabled
+                && !shared
+                && store.session_valid(&info.name, &info.ip, &uuid, now).unwrap_or(false)
+            {
                 self.stats.sessions += 1;
                 fx.push(self.say(&uuid, style::success(&self.lang, "auth-session-login", &Args::new())));
-                self.players.insert(uuid, p);
+                self.players.insert(uuid.clone(), p);
+                self.mark_logged_in(&uuid, &info.name);
                 return fx;
             }
         }
@@ -468,6 +545,14 @@ impl Auth {
             fx.extend(self.prompt(&uuid, step, now));
         }
         fx
+    }
+
+    /// Disconnects a joining player and holds them until they are gone: when
+    /// another plugin cancels the kick, the login time is over at the next tick.
+    fn refuse(&mut self, uuid: String, mut p: Player, why: &str, now: u64) -> Vec<Effect> {
+        p.state = State::Prompt { step: Step::Login, until: now, attempts_left: 0, anchor: None };
+        self.players.insert(uuid.clone(), p);
+        vec![Effect::Hold(uuid.clone()), Effect::Kick(uuid, self.text(why))]
     }
 
     fn premium_account(&self, store: &AuthStore<'_>, info: &JoinInfo, now: u64) -> Result<PremiumJoin, StoreError> {
@@ -518,12 +603,20 @@ impl Auth {
         let attempts = self.cfg.auth.login_attempts;
         let Some(p) = self.players.get_mut(uuid) else { return Vec::new() };
         p.state = State::Prompt { step, until, attempts_left: attempts, anchor: None };
-        p.bar_at = 0;
+        self.prompt_texts(uuid, step, now)
+    }
+
+    /// The prompt of a step in chat and as a title, and the countdown bar.
+    fn prompt_texts(&mut self, uuid: &str, step: Step, now: u64) -> Vec<Effect> {
+        if let Some(p) = self.players.get_mut(uuid) {
+            p.bar_at = 0;
+        }
         let (msg, line, title, subtitle) = match step {
             Step::Register => {
                 ("auth-register-prompt", self.register_line(), "auth-register-title", "auth-register-subtitle")
             }
-            _ => ("auth-login-prompt", "/login <password>", "auth-login-title", "auth-login-subtitle"),
+            Step::Login => ("auth-login-prompt", "/login <password>", "auth-login-title", "auth-login-subtitle"),
+            Step::Totp => ("auth-totp-prompt", "/2fa <code>", "auth-totp-title", "auth-totp-subtitle"),
         };
         let stay = i32::try_from(self.cfg.auth.timeout_seconds.saturating_mul(20)).unwrap_or(1200);
         let mut fx = vec![
@@ -615,15 +708,21 @@ impl Auth {
         let (name, ip) = (p.name.clone(), p.ip.clone());
         let mut fx = Vec::new();
         if let Some(store) = self.store.as_ref().map(AuthStore::new) {
-            if session && self.cfg.sessions.enabled {
+            if session && self.cfg.sessions.enabled && !shared_address(&ip) {
                 let _ = store.create_session(&name, &ip, uuid, now + self.cfg.sessions.ttl_ms());
             }
             if let Ok(Some(mut acc)) = store.account(&name) {
+                if acc.last_login == 0 {
+                    // An account made by an admin or an import gets the letter
+                    // case of its first login.
+                    acc.name.clone_from(&name);
+                }
                 acc.last_ip = Some(ip);
                 acc.last_login = now;
                 acc.uuid.get_or_insert_with(|| uuid.to_string());
                 let _ = store.put_account(&acc);
             }
+            let _ = store.mark_logged_in(uuid, &name);
         }
         self.stats.logins += 1;
         fx.push(self.say(uuid, style::success(&self.lang, key, &Args::new())));
@@ -673,11 +772,16 @@ impl Auth {
 
     fn command_as(&mut self, uuid: String, line: &str, now: u64) -> (bool, Vec<Effect>) {
         let (name, args) = pumbo_common::command::split_command(line);
-        if self.admin_names.contains(&name) {
-            // Cancelled too: `forceregister` has a password in it.
-            return (true, vec![Effect::Admin { uuid, args }]);
-        }
         let state = self.players.get(&uuid).map(|p| p.state.clone());
+        if self.admin_names.contains(&name) {
+            // Cancelled too: `forceregister` has a password in it. Not before the
+            // login: the permissions belong to the name the player joined with.
+            return match state {
+                Some(State::Waiting { .. }) => (true, Vec::new()),
+                Some(State::Prompt { step, .. }) => (true, vec![self.blocked(&uuid, step)]),
+                None | Some(State::Free) => (true, vec![Effect::Admin { uuid, args }]),
+            };
+        }
         let Some(cmd) = player_command(&name) else {
             return match state {
                 None | Some(State::Free) => (false, Vec::new()),
@@ -705,13 +809,13 @@ impl Auth {
             (Step::Login, "register") => {
                 vec![self.err(uuid, "auth-already-registered", &Args::new().arg(style::command("/login <password>")))]
             }
-            (Step::Totp, "2fa") => {
-                let Some(code) = args.first() else { return vec![self.usage(uuid, "/2fa <code>")] };
-                self.finish_totp(uuid, code, now)
-            }
-            (Step::Totp, "login") => match args.get(1) {
+            (Step::Totp, "2fa") => match code_of(args) {
+                Some(code) => self.finish_totp(uuid, &code, now),
+                None => vec![self.usage(uuid, "/2fa <code>")],
+            },
+            (Step::Totp, "login") => match code_of(args.get(1..).unwrap_or_default()) {
                 // "/login <password> <code>" again: the password was checked already.
-                Some(code) => self.finish_totp(uuid, code, now),
+                Some(code) => self.finish_totp(uuid, &code, now),
                 None => vec![self.blocked(uuid, Step::Totp)],
             },
             (step, _) => vec![self.blocked(uuid, step)],
@@ -736,15 +840,46 @@ impl Auth {
         self.players.get(uuid).map(|p| (p.name.clone(), p.ip.clone()))
     }
 
-    /// A message instead of hashing, when the player sends password commands too fast.
+    /// A message instead of hashing, when the player sends password commands
+    /// too fast or too many in a minute.
     fn throttled(&mut self, uuid: &str, now: u64) -> Option<Effect> {
         let cooldown = u64::from(self.cfg.auth.command_cooldown_ms);
         let p = self.players.get_mut(uuid)?;
         if p.last_secret != 0 && now.saturating_sub(p.last_secret) < cooldown {
             return Some(self.err(uuid, "auth-cooldown", &Args::new()));
         }
+        if now.saturating_sub(p.secrets.1) >= 60_000 {
+            p.secrets = (0, now);
+        }
+        if p.secrets.0 >= SECRETS_PER_MINUTE {
+            return Some(self.err(uuid, "auth-cooldown", &Args::new()));
+        }
+        p.secrets.0 += 1;
         p.last_secret = now;
         None
+    }
+
+    /// The reply when a password command has more words than it takes (a
+    /// password with a space in it).
+    fn spaces(&self, uuid: &str, args: &[String], max: usize) -> Option<Vec<Effect>> {
+        (args.len() > max).then(|| vec![self.err(uuid, "auth-password-spaces", &Args::new())])
+    }
+
+    /// Too many wrong passwords for this account: the password is not checked
+    /// at the prompt, unless the player comes from the account's last address.
+    fn locked(&self, uuid: &str, acc: &Account, now: u64) -> Option<Vec<Effect>> {
+        let a = &self.cfg.auth;
+        if a.account_bruteforce_max == 0 {
+            return None;
+        }
+        let (_, ip) = self.names(uuid)?;
+        if acc.last_ip.as_deref().is_some_and(|last| ip_key_str(last) == ip_key_str(&ip)) {
+            return None;
+        }
+        let store = self.accounts()?;
+        let failures = store.failures(Counter::Account, &acc.name, now, a.account_window_ms()).unwrap_or(u32::MAX);
+        (failures >= a.account_bruteforce_max)
+            .then(|| vec![Effect::Kick(uuid.to_string(), self.text("kick-account-locked"))])
     }
 
     /// The account of an online player, or the effects to show instead.
@@ -809,7 +944,11 @@ impl Auth {
         let a = self.cfg.auth.clone();
         let (ip_count, acc_count) = match self.store.as_ref().map(AuthStore::new) {
             Some(s) => (
-                s.record_failure(Counter::Ip, &ip, now, a.ip_window_ms()).unwrap_or(u32::MAX),
+                if shared_address(&ip) {
+                    0
+                } else {
+                    s.record_failure(Counter::Ip, &ip, now, a.ip_window_ms()).unwrap_or(u32::MAX)
+                },
                 s.record_failure(Counter::Account, &name, now, a.account_window_ms()).unwrap_or(u32::MAX),
             ),
             None => (u32::MAX, u32::MAX),
@@ -842,20 +981,29 @@ impl Auth {
 
     fn login(&mut self, uuid: &str, args: &[String], now: u64) -> Vec<Effect> {
         let Some(password) = args.first() else { return vec![self.usage(uuid, "/login <password>")] };
-        if let Some(e) = self.throttled(uuid, now) {
-            return vec![e];
-        }
         let mut acc = match self.account(uuid) {
             Ok(a) => a,
             Err(fx) => return fx,
         };
+        // An account with two-factor login asks for the code also when the
+        // server stopped offering it (`two-factor.enabled: false`).
+        let two_factor = acc.totp_secret.is_some();
+        if !two_factor && let Some(fx) = self.spaces(uuid, args, 1) {
+            return fx;
+        }
+        if let Some(fx) = self.locked(uuid, &acc, now) {
+            return fx;
+        }
+        if let Some(e) = self.throttled(uuid, now) {
+            return vec![e];
+        }
         match self.check_password(uuid, &mut acc, password) {
             Err(fx) => fx,
             Ok(false) => self.wrong(uuid, now, "auth-wrong-password"),
             Ok(true) => {
-                if self.cfg.two_factor.enabled && acc.totp_secret.is_some() {
-                    if let Some(code) = args.get(1) {
-                        return self.finish_totp(uuid, code, now);
+                if two_factor {
+                    if let Some(code) = code_of(args.get(1..).unwrap_or_default()) {
+                        return self.finish_totp(uuid, &code, now);
                     }
                     if let Some(State::Prompt { step, .. }) = self.players.get_mut(uuid).map(|p| &mut p.state) {
                         *step = Step::Totp;
@@ -919,6 +1067,9 @@ impl Auth {
         let repeat = self.cfg.auth.register_repeat_password;
         let line = self.register_line();
         let (Some(password), confirm) = (args.first(), args.get(1)) else { return vec![self.usage(uuid, line)] };
+        if let Some(fx) = self.spaces(uuid, args, if repeat { 2 } else { 1 }) {
+            return fx;
+        }
         if repeat {
             match confirm {
                 None => return vec![self.usage(uuid, line)],
@@ -953,7 +1104,8 @@ impl Auth {
             Err(_) => return vec![Effect::Kick(uuid.to_string(), self.text("kick-db-error"))],
         }
         let a = &self.cfg.auth;
-        if a.ip_registrations_max > 0
+        let per_address = a.ip_registrations_max > 0 && !shared_address(&ip);
+        if per_address
             && store.registrations(&ip, now, a.registration_window_ms()).unwrap_or(u32::MAX) >= a.ip_registrations_max
         {
             return vec![Effect::Kick(uuid.to_string(), self.text("kick-ip-registrations"))];
@@ -973,7 +1125,7 @@ impl Auth {
         if let Err(fx) = self.save(uuid, &acc) {
             return fx;
         }
-        if a.ip_registrations_max > 0 {
+        if per_address {
             let _ = store.add_registration(&ip, now, a.registration_window_ms());
         }
         self.stats.registrations += 1;
@@ -992,8 +1144,15 @@ impl Auth {
         if acc.hash.is_none() {
             return vec![self.err(uuid, "auth-premium-no-password", &Args::new())];
         }
+        let two_factor = in_prompt && acc.totp_secret.is_some();
+        if !two_factor && let Some(fx) = self.spaces(uuid, args, 2) {
+            return fx;
+        }
         if let Err(p) = check_password(new, &acc.name, &self.cfg.auth) {
             return vec![self.password_problem(uuid, p)];
+        }
+        if in_prompt && let Some(fx) = self.locked(uuid, &acc, now) {
+            return fx;
         }
         if let Some(e) = self.throttled(uuid, now) {
             return vec![e];
@@ -1003,16 +1162,16 @@ impl Auth {
             Ok(false) => return self.wrong(uuid, now, "auth-wrong-password"),
             Ok(true) => {}
         }
-        if in_prompt && self.cfg.two_factor.enabled && acc.totp_secret.is_some() {
+        if two_factor {
             // Changing the password does not skip the second factor.
-            let Some(code) = args.get(2) else {
+            let Some(code) = code_of(args.get(2..).unwrap_or_default()) else {
                 return vec![self.err(
                     uuid,
                     "auth-totp-needed",
                     &Args::new().arg(style::command(format!("{line} <code>"))),
                 )];
             };
-            if !self.code_ok(uuid, &mut acc, code, now) {
+            if !self.code_ok(uuid, &mut acc, &code, now) {
                 return self.wrong(uuid, now, "auth-totp-wrong");
             }
         }
@@ -1035,6 +1194,7 @@ impl Auth {
             fx.extend(self.logged_in(uuid, "auth-login-success", now, true));
         } else if let (true, Some(s), Some((name, ip))) =
             (self.cfg.sessions.enabled, self.store.as_ref().map(AuthStore::new), self.names(uuid))
+            && !shared_address(&ip)
         {
             let _ = s.create_session(&name, &ip, uuid, now + self.cfg.sessions.ttl_ms());
         }
@@ -1043,6 +1203,9 @@ impl Auth {
 
     fn unregister(&mut self, uuid: &str, args: &[String], now: u64) -> Vec<Effect> {
         let Some(password) = args.first() else { return vec![self.usage(uuid, "/unregister <password>")] };
+        if let Some(fx) = self.spaces(uuid, args, 1) {
+            return fx;
+        }
         let mut acc = match self.account(uuid) {
             Ok(a) => a,
             Err(fx) => return fx,
@@ -1080,10 +1243,11 @@ impl Auth {
 
     fn two_factor(&mut self, uuid: &str, args: &[String], now: u64) -> Vec<Effect> {
         let usage = "/2fa <enable|confirm|disable> ...";
-        if !self.cfg.two_factor.enabled {
+        let sub = args.first().map(|s| s.to_lowercase()).unwrap_or_default();
+        // Turned off on the server: nobody turns it on, but who has it can turn it off.
+        if !self.cfg.two_factor.enabled && sub != "disable" {
             return vec![self.err(uuid, "totp-off", &Args::new())];
         }
-        let sub = args.first().map(|s| s.to_lowercase()).unwrap_or_default();
         let mut acc = match self.account(uuid) {
             Ok(a) => a,
             Err(fx) => return fx,
@@ -1094,6 +1258,9 @@ impl Auth {
                     return vec![self.err(uuid, "totp-already-enabled", &Args::new())];
                 }
                 let Some(password) = args.get(1) else { return vec![self.usage(uuid, "/2fa enable <password>")] };
+                if let Some(fx) = self.spaces(uuid, args, 2) {
+                    return fx;
+                }
                 if let Some(e) = self.throttled(uuid, now) {
                     return vec![e];
                 }
@@ -1138,9 +1305,11 @@ impl Auth {
                         &Args::new().arg(style::command("/2fa enable <password>")),
                     )];
                 };
-                let Some(code) = args.get(1) else { return vec![self.usage(uuid, "/2fa confirm <code>")] };
+                let Some(code) = code_of(args.get(1..).unwrap_or_default()) else {
+                    return vec![self.usage(uuid, "/2fa confirm <code>")];
+                };
                 let raw = totp::base32_decode(&secret).unwrap_or_default();
-                let Some(step) = totp::verify(&raw, code, now / 1000, None) else {
+                let Some(step) = totp::verify(&raw, &code, now / 1000, None) else {
                     return vec![self.err(uuid, "totp-wrong-code", &Args::new())];
                 };
                 let codes = totp::recovery_codes(self.cfg.two_factor.recovery_codes);
@@ -1173,8 +1342,10 @@ impl Auth {
                 if acc.totp_secret.is_none() {
                     return vec![self.err(uuid, "totp-not-enabled", &Args::new())];
                 }
-                let Some(code) = args.get(1) else { return vec![self.usage(uuid, "/2fa disable <code>")] };
-                if !self.code_ok(uuid, &mut acc, code, now) {
+                let Some(code) = code_of(args.get(1..).unwrap_or_default()) else {
+                    return vec![self.usage(uuid, "/2fa disable <code>")];
+                };
+                if !self.code_ok(uuid, &mut acc, &code, now) {
                     return self.wrong(uuid, now, "auth-totp-wrong");
                 }
                 acc.totp_secret = None;
@@ -1203,6 +1374,9 @@ impl Auth {
             return vec![self.say(uuid, style::info(&self.lang, "premium-already", &Args::new()))];
         }
         let Some(arg) = args.first() else { return vec![self.usage(uuid, "/premium <password>")] };
+        if let Some(fx) = self.spaces(uuid, args, 1) {
+            return fx;
+        }
         if !verified {
             return vec![self.err(uuid, "premium-not-verified", &Args::new())];
         }
@@ -1254,9 +1428,20 @@ impl Auth {
         }
     }
 
-    /// Timers: login time, the countdown bar, pending confirmations.
+    /// Timers: login time, the countdown bar, pending confirmations, and once
+    /// an hour the removal of expired sessions and counters.
     pub fn tick(&mut self, now: u64) -> Vec<Effect> {
         let mut fx = Vec::new();
+        if now.saturating_sub(self.purged_at) >= PURGE_EVERY_MS {
+            self.purged_at = now;
+            let a = &self.cfg.auth;
+            let (counters, registrations) = (a.ip_window_ms().max(a.account_window_ms()), a.registration_window_ms());
+            if let Some(s) = self.accounts()
+                && let Err(e) = s.purge(now, counters, registrations)
+            {
+                fx.push(Effect::Log(format!("cannot remove expired sessions and counters: {e}")));
+            }
+        }
         let uuids: Vec<String> = self.players.keys().cloned().collect();
         for uuid in uuids {
             fx.extend(self.as_player(self.lang_of(&uuid), |a| a.tick_player(&uuid, now)));
@@ -1281,7 +1466,11 @@ impl Auth {
     }
 
     pub fn leave(&mut self, uuid: &str) {
-        self.players.remove(&key(uuid));
+        if self.players.remove(&key(uuid)).is_some()
+            && let Some(s) = self.accounts()
+        {
+            let _ = s.mark_left(uuid);
+        }
     }
 
     /// The plugin is unloaded. Pumpkin lets no plugin disconnect a player while
@@ -1315,6 +1504,13 @@ impl Auth {
     pub fn store_ref(&self) -> Option<&Store> {
         self.store.as_ref()
     }
+}
+
+/// A two-factor or recovery code from the words after the command (an app
+/// shows `123 456`, a recovery code is `abcd-efgh`).
+fn code_of(words: &[String]) -> Option<String> {
+    let code = words.concat();
+    (!code.is_empty()).then_some(code)
 }
 
 enum PremiumJoin {

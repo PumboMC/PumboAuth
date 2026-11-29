@@ -5,6 +5,7 @@
 # arguments, {nl} starts a new line. An empty value disables a message.
 
 kick-db-error: "&cThe login database is not available.{nl}&7Please try again later."
+kick-unavailable: "&cLogging in is not available right now.{nl}&7Please try again later."
 kick-nickname-invalid: "&cThis nickname is not allowed.{nl}&7Use {0} to {1} letters, digits or _."
 kick-nickname-blocked: "&cThis nickname is not allowed."
 kick-nickname-case: "&cThis account is registered as &f{0}&c.{nl}&7Change your nickname from &f{1}&7 to &f{0}&7."
@@ -19,7 +20,6 @@ kick-unregistered: "&eYour account was removed."
 kick-account-conflict: "&cThis nickname is taken by another account.{nl}&7Contact the server staff."
 kick-already-online: "&cYou are already on the server."
 kick-join-again: "&eYou were still connected.{nl}&7Join again in a moment."
-kick-other-connection: "&eYou connected again from another place."
 reload-join-again: PumboAuth is being reloaded. Please join the server again.
 
 auth-register-prompt: "Create an account: {0}"
@@ -44,6 +44,7 @@ auth-password-too-short: "The password is too short: at least {0} characters."
 auth-password-too-long: "The password is too long: at most {0} characters."
 auth-password-unsafe: This password is too common. Pick another one.
 auth-password-name: The password cannot be your nickname.
+auth-password-spaces: A password cannot contain spaces.
 auth-cooldown: Wait a moment before you try again.
 auth-blocked: "Log in first: {0}"
 auth-blocked-register: "Create an account first: {0}"

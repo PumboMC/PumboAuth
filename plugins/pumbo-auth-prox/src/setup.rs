@@ -85,23 +85,40 @@ impl Settings for Config {
         check.ensure("language", &mut self.language, "en".into(), |_| ok);
         let mut s = self.settings();
         s.validate(check);
+        if s.auth.timeout_seconds > 120 {
+            check.warn(
+                "auth.timeout-seconds",
+                "PumboProx ends a login in the gates after 120 s: raise plugins.gate-timeout-ms and virtual.gate-timeout-ms in pumboprox.yml too",
+            );
+        }
         (self.auth, self.sessions, self.nickname, self.premium, self.two_factor, self.import, self.hashing) =
             (s.auth, s.sessions, s.nickname, s.premium, s.two_factor, s.import, s.hashing);
     }
 }
 
+/// What [`load_config`] found.
+pub struct Loaded {
+    pub cfg: Config,
+    pub warnings: Vec<Warning>,
+    /// `config.yml` exists (without it the defaults apply).
+    pub found: bool,
+    /// The file does not load and there is no good copy of it: logins stay
+    /// closed, since the defaults may allow what the admin turned off.
+    pub error: Option<String>,
+}
+
 /// Reads `config.yml` from the read-only config folder (`/config` in the
-/// plugin); a missing file means the defaults.
-pub fn load_config(dir: &str) -> (Config, Vec<Warning>, bool) {
-    let (cfg, mut w, found) = match std::fs::read_to_string(format!("{dir}/config.yml")) {
-        Ok(text) => {
-            let (cfg, w) = config::load::<Config>(&text);
-            (cfg, w, true)
-        }
-        Err(_) => (Config::default(), Vec::new(), false),
+/// plugin); a missing file means the defaults. A file that loads is kept as
+/// `config.last-good.yml` in the data folder, and a broken one is replaced by
+/// that copy.
+pub fn load_config(dir: &str, data_dir: &str) -> Loaded {
+    let found = std::path::Path::new(&format!("{dir}/config.yml")).exists();
+    let (cfg, mut warnings, error) = match config::load_with_last_good::<Config>(dir, data_dir) {
+        Ok((cfg, w)) => (cfg, w, None),
+        Err(e) => (Config::default(), Vec::new(), Some(e)),
     };
-    w.extend(config::old_files(dir));
-    (cfg, w, found)
+    warnings.extend(config::old_files(dir));
+    Loaded { cfg, warnings, found, error }
 }
 
 /// The configured language and, with `per-player-language`, every other one
@@ -157,12 +174,34 @@ mod tests {
         let dir = std::env::temp_dir().join(format!("pumbo-auth-prox-{}", std::process::id()));
         let _ = std::fs::create_dir_all(&dir);
         let d = dir.to_string_lossy().to_string();
-        let (cfg, w, found) = load_config(&d);
-        assert!(w.is_empty() && !found && cfg == Config::default());
+        let Loaded { cfg, warnings: w, found, error } = load_config(&d, &d);
+        assert!(w.is_empty() && !found && error.is_none() && cfg == Config::default());
         let (default, others, w) = load_langs(&d, &cfg);
         assert!(w.is_empty(), "{w:?}");
         assert_eq!((default.code(), others.len()), ("en", 1));
         assert!(default.get("prefix").contains("PumboAuth"));
         let _ = std::fs::remove_dir(&dir);
+    }
+
+    #[test]
+    fn a_broken_config_uses_the_last_good_one_or_closes_logins() {
+        let dir = std::env::temp_dir().join(format!("pumbo-auth-prox-cfg-{}", std::process::id()));
+        let _ = std::fs::remove_dir_all(&dir);
+        let (cfg_dir, data_dir) = (dir.join("config"), dir.join("data"));
+        std::fs::create_dir_all(&cfg_dir).unwrap();
+        std::fs::create_dir_all(&data_dir).unwrap();
+        let (c, d) = (cfg_dir.to_string_lossy().to_string(), data_dir.to_string_lossy().to_string());
+        // broken from the first start: no copy, logins closed
+        std::fs::write(cfg_dir.join("config.yml"), "premium: [\n").unwrap();
+        assert!(load_config(&c, &d).error.is_some());
+        // a good file is kept, a broken one later falls back to it
+        std::fs::write(cfg_dir.join("config.yml"), "premium:\n  forwarded-profiles: false\n").unwrap();
+        let l = load_config(&c, &d);
+        assert!(l.error.is_none() && !l.cfg.premium.forwarded_profiles);
+        std::fs::write(cfg_dir.join("config.yml"), "premium:\n  forwarded-profiles: false\n  oops: [\n").unwrap();
+        let l = load_config(&c, &d);
+        assert!(l.error.is_none() && !l.cfg.premium.forwarded_profiles, "the last good copy");
+        assert!(l.warnings.iter().any(|w| w.fatal), "{:?}", l.warnings);
+        let _ = std::fs::remove_dir_all(&dir);
     }
 }
