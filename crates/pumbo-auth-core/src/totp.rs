@@ -1,8 +1,7 @@
-//! Time-based one-time passwords (RFC 6238 / RFC 4226) with HMAC-SHA1, recovery
-//! codes, and the setup QR code drawn on a map.
+//! Time-based one-time passwords (RFC 6238 / RFC 4226) with HMAC-SHA1 and
+//! recovery codes.
 
 use hmac::{Hmac, KeyInit, Mac};
-use pumbo_common::map::{BLACK, Canvas, SIZE, SNOW, color};
 use sha1::Sha1;
 use sha2::{Digest, Sha256};
 
@@ -144,28 +143,6 @@ pub fn hash_recovery(code: &str) -> String {
     pumbo_common::util::hex(&Sha256::digest(norm.as_bytes()))
 }
 
-/// Renders text (an `otpauth://` link) as a QR code centred on a white map.
-pub fn qr_image(text: &str) -> Option<Vec<u8>> {
-    use qrcodegen::{QrCode, QrCodeEcc};
-    let qr = QrCode::encode_text(text, QrCodeEcc::Medium).ok()?;
-    let size = qr.size();
-    // A quiet zone of 2 modules on each side.
-    let scale = (SIZE as i32 / (size + 4)).max(1);
-    if scale * size > SIZE as i32 {
-        return None;
-    }
-    let offset = (SIZE as i32 - scale * size) / 2;
-    let mut c = Canvas::new(color(SNOW, 2));
-    for y in 0..size {
-        for x in 0..size {
-            if qr.get_module(x, y) {
-                c.fill_rect(offset + x * scale, offset + y * scale, scale, scale, color(BLACK, 2));
-            }
-        }
-    }
-    Some(c.px)
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -232,14 +209,5 @@ mod tests {
         assert_eq!(codes.len(), 8);
         assert!(codes.iter().all(|c| c.len() == 9 && c.as_bytes()[4] == b'-'));
         assert_eq!(hash_recovery("ABCD-efgh"), hash_recovery("abcdefgh"));
-    }
-
-    #[test]
-    fn qr_fits_on_a_map() {
-        let url = otpauth_url("Pumbo", "Steve_Minecraft1", "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP");
-        let img = qr_image(&url).unwrap();
-        assert_eq!(img.len(), pumbo_common::map::PIXELS);
-        let dark = img.iter().filter(|p| **p == color(BLACK, 2)).count();
-        assert!(dark > 1000, "{dark}");
     }
 }
