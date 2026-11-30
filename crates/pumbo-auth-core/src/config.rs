@@ -171,6 +171,7 @@ impl AuthSettings {
     /// Validates every section under its usual name.
     pub fn validate(&mut self, c: &mut Check<'_>) {
         self.auth.validate(c, "auth");
+        self.sessions.validate(c, "sessions");
         self.nickname.validate(c, "nickname");
         self.two_factor.validate(c, "two-factor");
         self.hashing.validate(c, "hashing");
@@ -189,6 +190,15 @@ impl AuthCfg {
         c.clamp(&opt(section, "min-password-length"), &mut self.min_password_length, 1, 128);
         let min = self.min_password_length;
         c.clamp(&opt(section, "max-password-length"), &mut self.max_password_length, min, 128);
+        // A window of 0 hours would turn its limit off without a word: `*-max: 0` does that.
+        for (name, hours) in [
+            ("ip-bruteforce-hours", &mut self.ip_bruteforce_hours),
+            ("account-bruteforce-hours", &mut self.account_bruteforce_hours),
+            ("ip-registrations-hours", &mut self.ip_registrations_hours),
+        ] {
+            c.clamp(&opt(section, name), hours, 1, 720);
+        }
+        c.clamp(&opt(section, "command-cooldown-ms"), &mut self.command_cooldown_ms, 0, 60_000);
         c.ensure(&opt(section, "confirm-keyword"), &mut self.confirm_keyword, d.confirm_keyword, |k| {
             !k.trim().is_empty() && !k.contains(' ')
         });
@@ -211,6 +221,10 @@ impl AuthCfg {
 }
 
 impl SessionsCfg {
+    pub fn validate(&mut self, c: &mut Check<'_>, section: &str) {
+        c.clamp(&opt(section, "ttl-minutes"), &mut self.ttl_minutes, 1, 43_200);
+    }
+
     pub fn ttl_ms(&self) -> u64 {
         u64::from(self.ttl_minutes) * 60_000
     }
@@ -280,7 +294,7 @@ mod tests {
 
     #[test]
     fn invalid_values_fall_back_per_option() {
-        let text = "auth:\n  timeout-seconds: -5\n  login-attempts: 500\n  min-password-length: 10\n  max-password-length: 5\n  confirm-keyword: a b\n  bogus: 1\nnickname:\n  allowed-chars: \"\"\npremium:\n  forwarded-profiles: \"yes\"\ntwo-factor:\n  issuer: \" \"\nhashing:\n  argon2-memory-kib: 1\n";
+        let text = "auth:\n  ip-bruteforce-hours: 0\n  timeout-seconds: -5\n  login-attempts: 500\n  min-password-length: 10\n  max-password-length: 5\n  confirm-keyword: a b\n  bogus: 1\nnickname:\n  allowed-chars: \"\"\npremium:\n  forwarded-profiles: \"yes\"\ntwo-factor:\n  issuer: \" \"\nhashing:\n  argon2-memory-kib: 1\n";
         let (c, w) = config::load::<Cfg>(text);
         assert_eq!(c.auth.timeout_seconds, 60);
         assert_eq!(c.auth.login_attempts, 100);
@@ -290,11 +304,13 @@ mod tests {
         assert!(c.premium.forwarded_profiles);
         assert_eq!(c.two_factor.issuer, "Minecraft");
         assert_eq!(c.hashing.argon2_memory_kib, 1024);
+        assert_eq!(c.auth.ip_bruteforce_hours, 1);
         assert_eq!(
             names(&w),
             vec![
                 "auth.bogus",
                 "auth.confirm-keyword",
+                "auth.ip-bruteforce-hours",
                 "auth.login-attempts",
                 "auth.max-password-length",
                 "auth.timeout-seconds",
