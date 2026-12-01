@@ -154,7 +154,7 @@ impl Auth {
                     self.stats.premium += 1;
                     fx.push(self.say(&uuid, style::success(&self.lang, "auth-premium-login", &Args::new())));
                     self.players.insert(uuid.clone(), p);
-                    self.mark_logged_in(&uuid, &info.name);
+                    self.touch_account(&uuid, &info.name, &info.ip, now);
                     return fx;
                 }
                 Ok(PremiumJoin::Password(acc)) => {
@@ -183,7 +183,7 @@ impl Auth {
                 self.stats.sessions += 1;
                 fx.push(self.say(&uuid, style::success(&self.lang, "auth-session-login", &Args::new())));
                 self.players.insert(uuid.clone(), p);
-                self.mark_logged_in(&uuid, &info.name);
+                self.touch_account(&uuid, &info.name, &info.ip, now);
                 return fx;
             }
         }

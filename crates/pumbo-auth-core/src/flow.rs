@@ -468,23 +468,14 @@ impl Auth {
         p.state = State::Free;
         let (name, ip) = (p.name.clone(), p.ip.clone());
         let mut fx = Vec::new();
-        if let Some(store) = self.store.as_ref().map(AuthStore::new) {
-            if session && self.cfg.sessions.enabled && !shared_address(&ip) {
-                let _ = store.create_session(&name, &ip, uuid, now + self.cfg.sessions.ttl_ms());
-            }
-            if let Ok(Some(mut acc)) = store.account(&name) {
-                if acc.last_login == 0 {
-                    // An account made by an admin or an import gets the letter
-                    // case of its first login.
-                    acc.name.clone_from(&name);
-                }
-                acc.last_ip = Some(ip);
-                acc.last_login = now;
-                acc.uuid.get_or_insert_with(|| uuid.to_string());
-                let _ = store.put_account(&acc);
-            }
-            let _ = store.mark_logged_in(uuid, &name);
+        if session
+            && self.cfg.sessions.enabled
+            && !shared_address(&ip)
+            && let Some(store) = self.accounts()
+        {
+            let _ = store.create_session(&name, &ip, uuid, now + self.cfg.sessions.ttl_ms());
         }
+        self.touch_account(uuid, &name, &ip, now);
         self.stats.logins += 1;
         fx.push(self.say(uuid, style::success(&self.lang, key, &Args::new())));
         fx.push(Effect::Title {
@@ -496,6 +487,24 @@ impl Auth {
         fx.push(Effect::Bossbar(uuid.to_string(), None));
         fx.push(Effect::Finish(uuid.to_string()));
         fx
+    }
+
+    /// A login of any kind: the account's last login and address, and the
+    /// player counts as logged in across a reload of the plugin.
+    fn touch_account(&self, uuid: &str, name: &str, ip: &str, now: u64) {
+        let Some(store) = self.accounts() else { return };
+        if let Ok(Some(mut acc)) = store.account(name) {
+            if acc.last_login == 0 {
+                // An account made by an admin or an import gets the letter case
+                // of its first login.
+                acc.name = name.to_string();
+            }
+            acc.last_ip = Some(ip.to_string());
+            acc.last_login = now;
+            acc.uuid.get_or_insert_with(|| uuid.to_string());
+            let _ = store.put_account(&acc);
+        }
+        let _ = store.mark_logged_in(uuid, name);
     }
 
     /// Chat from a player; `true` = cancel it (it is neither sent nor logged).
