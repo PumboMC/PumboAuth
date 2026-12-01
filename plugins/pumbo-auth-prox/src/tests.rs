@@ -230,3 +230,19 @@ fn admin_commands_and_refusals() {
     let e = PreLoginEvent { connection: Connection { ..conn }, name: "admin1".into(), claimed_uuid: None };
     assert!(matches!(block_on(p.on_pre_login(e)), PreLoginReply::Deny(_)));
 }
+
+/// An impostor at the prompt does not lock the owner of the name out: the
+/// owner's new connection removes it and is asked to join again.
+#[test]
+fn a_held_name_is_freed_by_a_new_connection() {
+    let p = start("");
+    let id = joining("Steve", "en_us");
+    assert_eq!(block_on(p.on_gate(info(id))), GateReply::Hold);
+    let conn = info(id).connection;
+    let e = PreLoginEvent { connection: conn, name: "steve".into(), claimed_uuid: None };
+    match block_on(p.on_pre_login(e)) {
+        PreLoginReply::Deny(t) => assert!(plain(&t).contains("Join again"), "{}", plain(&t)),
+        other => panic!("{other:?}"),
+    }
+    assert!(testing::sent_to(id).iter().any(|s| matches!(s, Sent::Kick(_))));
+}

@@ -26,7 +26,7 @@ use std::collections::{BTreeSet, HashMap};
 use pumbo_auth_core::commands::{self as cmds, Outcome, Sender};
 use pumbo_auth_core::flow::{Auth, Effect, Entry, JoinInfo, PLAYER_COMMANDS, Stats};
 use pumbo_common::clock::now_ms;
-use pumbo_common::id::{Uuid, strip_port};
+use pumbo_common::id::{Uuid, name_key, strip_port};
 use pumbo_common::rich::{Text as Rich, json};
 use pumbo_common::store::{Store, StoreError};
 use pumbo_common::style;
@@ -483,9 +483,19 @@ impl pumbo_sdk::Plugin for PumboAuth {
         let ip = strip_port(&e.connection.address);
         // The UUID is not final yet (the proxy decides online or offline after
         // this); the premium-only check happens at the gate.
-        let r = self.with(|s| (s.auth.pre_login(&e.name, "", &ip, None, now_ms()), s.auth.login_mode(&e.name)));
+        // A player with this name waiting at our prompt goes, and the new
+        // connection joins again: whoever holds the name at the prompt never
+        // locks its owner out (a logged-in one is refused by the proxy itself).
+        let r = self.with(|s| {
+            let key = name_key(&e.name);
+            let held = s.players.values().find(|p| p.held && name_key(&p.name) == key).map(|p| p.uuid.clone());
+            (s.auth.pre_login(&e.name, "", &ip, held.as_deref(), now_ms()), s.auth.login_mode(&e.name))
+        });
         match r {
-            Some(((Entry::Refuse(t), _), _)) => PreLoginReply::Deny(text(&t)),
+            Some(((Entry::Refuse(t), fx), _)) => {
+                self.apply(fx);
+                PreLoginReply::Deny(text(&t))
+            }
             // A known name logs in the way its account does, whatever the
             // proxy's check of the name would say: a password account stays
             // usable when its name becomes a Mojang name later, and a premium
