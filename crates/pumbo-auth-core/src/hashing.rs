@@ -75,7 +75,7 @@ pub fn is_valid(stored: &str) -> bool {
         }
         HashFormat::Bcrypt => {
             s.len() == 60
-                && s.get(4..6).is_some_and(|cost| cost.bytes().all(|b| b.is_ascii_digit()))
+                && bcrypt_cost_ok(s)
                 && s.as_bytes().get(6) == Some(&b'$')
                 && s.get(7..)
                     .is_some_and(|rest| rest.bytes().all(|b| b.is_ascii_alphanumeric() || b == b'.' || b == b'/'))
@@ -90,6 +90,12 @@ pub fn is_valid(stored: &str) -> bool {
         HashFormat::Sha256 | HashFormat::Sha512 => true,
         HashFormat::Unknown => false,
     }
+}
+
+/// bcrypt with a cost of 4 to 14: a stored hash that asks for more would keep
+/// the plugin busy for minutes at one login.
+fn bcrypt_cost_ok(stored: &str) -> bool {
+    stored.get(4..6).and_then(|c| c.parse::<u32>().ok()).is_some_and(|c| (4..=14).contains(&c))
 }
 
 fn argon2_within_limits(hash: &PasswordHash) -> bool {
@@ -142,6 +148,9 @@ pub fn verify(password: &str, stored: &str, settings: Argon2Settings) -> Verify 
         }
         HashFormat::Bcrypt => {
             // bcrypt only looks at the first 72 bytes.
+            if !bcrypt_cost_ok(stored) {
+                return Verify::Unsupported;
+            }
             let pw = password.as_bytes();
             let pw = pw.get(..pw.len().min(72)).unwrap_or(pw);
             match bcrypt::verify(pw, stored) {
@@ -236,6 +245,10 @@ mod tests {
     fn whole_hashes_only() {
         assert!(is_valid("$2y$05$oac08OAD6QQQAftaNoKgLeRMW9f5V/AMQ60X77jtjS9NvH5k9qgIa"));
         assert!(!is_valid("$2y$05$oac08OAD6QQQAftaNoKgLe"));
+        // a cost of 31 would keep the plugin busy for hours at one login
+        let slow = "$2y$31$oac08OAD6QQQAftaNoKgLeRMW9f5V/AMQ60X77jtjS9NvH5k9qgIa";
+        assert!(!is_valid(slow));
+        assert_eq!(verify("hunter22", slow, FAST), Verify::Unsupported);
         assert!(is_valid(&hash("hunter22", FAST).unwrap()));
         assert!(!is_valid("$argon2id$v=19$m=19456"));
         assert!(is_valid("$SHA$a1b2$7eea1a3165d1bf71483f6a0fe371becbdfbab9e6d70ca0480b4ff5baadbcf881"));
