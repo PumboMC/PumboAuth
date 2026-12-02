@@ -229,6 +229,9 @@ impl PumboAuth {
             log::error(&format!("PumboAuth: nobody can log in until config.yml loads: {why}"));
         }
         auth.config_error = error;
+        // Nobody is known yet: players past the gates are taken in at their
+        // first command, so the list of players logged in starts empty.
+        let _ = auth.loaded(Vec::new(), now_ms());
         for (name, aliases) in PLAYER_COMMANDS {
             let mut spec = Command::new(name).sensitive().usage(&format!("/{name}"));
             if PROMPT_COMMANDS.contains(name) {
