@@ -35,7 +35,7 @@ sha1 = "0.11"
 sha2 = "0.11"
 pumbo-common = { git = "https://github.com/PumboMC/PumboProx", rev = "aebc9a76f30422fdd85ce2a545c8019ee4aea919" }
 pumbo-auth-core = { path = "crates/pumbo-auth-core" }
-pumbo-sdk = { git = "https://github.com/PumboMC/PumboProx", rev = "aebc9a76f30422fdd85ce2a545c8019ee4aea919" }
+pumbo-sdk = { git = "https://github.com/PumboMC/PumboProx", rev = "b6bfcae72faa9c37a27666cc770bd18fb1317a8b" }
 
 [profile.release]
 opt-level = "s"
