@@ -106,8 +106,11 @@ fn manifest_declares_the_gate_commands_and_topics() {
     let m = pumbo_common::config::parse_yaml(MANIFEST).unwrap();
     assert_eq!(m["id"].as_str(), Some(setup::PLUGIN_ID));
     assert_eq!(m["gate"]["priority"].as_i64(), Some(200));
-    assert_eq!(m["short-alias"].as_str(), Some(pumbo_auth_core::commands::ALIAS));
+    assert!(m.get("short-alias").is_none(), "short commands come from config.yml");
     let sensitive: Vec<&str> = m["sensitive-commands"].as_array().unwrap().iter().filter_map(|v| v.as_str()).collect();
+    for alias in setup::Config::default().commands.aliases {
+        assert!(sensitive.contains(&alias.as_str()), "{alias}");
+    }
     for (n, aliases) in PLAYER_COMMANDS {
         assert!(sensitive.contains(n), "{n}");
         for a in *aliases {
@@ -229,6 +232,28 @@ fn admin_commands_and_refusals() {
     let conn = info(joining("X", "en_us")).connection;
     let e = PreLoginEvent { connection: Connection { ..conn }, name: "admin1".into(), claimed_uuid: None };
     assert!(matches!(block_on(p.on_pre_login(e)), PreLoginReply::Deny(_)));
+}
+
+/// Short commands and colours from `config.yml`.
+#[test]
+fn aliases_and_colours_come_from_the_config() {
+    let registered = |name: &str| testing::with(|h| h.commands.iter().find(|c| c.name == name && !c.umbrella).cloned());
+    let logs = || testing::with(|h| h.logs.iter().map(|(_, l)| l.clone()).collect::<Vec<_>>().join("\n"));
+    let p = start("commands:\n  aliases: [auth]\ncolors:\n  light: \"#ff0000\"\n");
+    assert!(registered("pa").is_none());
+    assert!(registered("auth").unwrap().sensitive, "/auth forceregister has a password");
+    let mut e = testing::command(0, "auth", &["stats"]);
+    e.player = None;
+    block_on(p.on_command(e));
+    assert!(logs().contains("Wrong passwords"), "{}", logs());
+    let look = p.with(|s| s.auth.look.clone()).unwrap();
+    assert_eq!(look.root, "/auth");
+    assert_eq!(look.ui.palette.light, pumbo_common::text::Color::Rgb(0xFF0000));
+    // the default, and without short commands only /pumboauth
+    let _p = start("");
+    assert!(registered("pa").is_some() && registered("auth").is_some());
+    let _p = start("commands:\n  aliases: []\n");
+    assert!(registered("pa").is_none() && registered("auth").is_none());
 }
 
 /// An impostor at the prompt does not lock the owner of the name out: the

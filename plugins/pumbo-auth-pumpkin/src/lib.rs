@@ -30,9 +30,12 @@ pub fn pumpkin_node(node: &str) -> String {
     format!("{PLUGIN_NAME}:{action}")
 }
 
-/// The chat look on Pumpkin: permissions in the help as Pumpkin writes them.
-pub fn look() -> pumbo_auth_core::look::Look {
-    pumbo_auth_core::look::Look { node: pumpkin_node, ..Default::default() }
+/// The chat look on Pumpkin: the colours of the config, the first of the
+/// registered short commands in the help, permissions as Pumpkin writes them.
+pub fn look(colors: &pumbo_common::ui::Colors, aliases: &[String]) -> pumbo_auth_core::look::Look {
+    let ui = pumbo_common::ui::Ui::new(pumbo_common::ui::AUTH).with_colors(colors);
+    let root = format!("/{}", aliases.first().map_or(PLUGIN_NAME, String::as_str));
+    pumbo_auth_core::look::Look { ui, root, node: pumpkin_node }
 }
 
 /// The server this file is for, as `version` and the load line show it. A 26.3

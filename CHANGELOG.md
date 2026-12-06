@@ -4,6 +4,11 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 
 ## [Unreleased]
 
+### Added
+
+- `commands.aliases` in the config: the short commands for `/pumboauth` (default `[pa, auth]`), on Pumpkin and on PumboProx; the old `commands.admin-aliases` on Pumpkin still works.
+- `colors` in the config: PumboAuth's colours in chat.
+
 ### Changed
 
 - New chat look, the same as PumboPerms in PumboAuth's own colours: replies start with `[PA]`, and the help is one panel with the commands under `/pa`.

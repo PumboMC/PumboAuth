@@ -1,10 +1,11 @@
-//! `config.yml`: the language, `commands` and the core sections.
+//! `config.yml`: the language, `commands`, `colors` and the core sections.
 
 use pumbo_auth_core::config::{
     AuthCfg, AuthSettings, HashingCfg, ImportCfg, NicknameCfg, PremiumCfg, SessionsCfg, TwoFactorCfg,
 };
 use pumbo_auth_core::flow::player_command;
-use pumbo_common::config::{Check, Settings};
+use pumbo_common::config::{Check, Commands, Settings, Warning};
+use pumbo_common::ui::Colors;
 use serde::{Deserialize, Serialize};
 
 use crate::PLUGIN_NAME;
@@ -17,6 +18,8 @@ pub const TEMPLATE: &str = include_str!("../assets/config.yml");
 pub struct Config {
     pub language: String,
     pub commands: CommandsCfg,
+    /// PumboAuth's colours in chat.
+    pub colors: Colors,
     pub auth: AuthCfg,
     pub sessions: SessionsCfg,
     pub nickname: NicknameCfg,
@@ -29,13 +32,17 @@ pub struct Config {
 #[derive(Debug, Clone, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(default, rename_all = "kebab-case")]
 pub struct CommandsCfg {
-    /// Other names of `/pumboauth`.
+    /// Short commands for `/pumboauth`, the first one in the help.
+    pub aliases: Vec<String>,
+    /// The old name of `aliases`: a file that sets only this one keeps its
+    /// short commands.
     pub admin_aliases: Vec<String>,
 }
 
 impl Default for CommandsCfg {
     fn default() -> Self {
-        Self { admin_aliases: vec![pumbo_auth_core::commands::ALIAS.into(), "auth".into()] }
+        let aliases = vec![pumbo_auth_core::commands::ALIAS.into(), "auth".into()];
+        Self { admin_aliases: aliases.clone(), aliases }
     }
 }
 
@@ -45,6 +52,7 @@ impl Default for Config {
         Self {
             language: "en".into(),
             commands: CommandsCfg::default(),
+            colors: Colors::default(),
             auth: s.auth,
             sessions: s.sessions,
             nickname: s.nickname,
@@ -69,11 +77,22 @@ impl Config {
         }
     }
 
-    /// `pumboauth` and the valid aliases.
+    /// The short commands to register next to `/pumboauth`: Pumpkin's own
+    /// commands and those of the other Pumbo plugins are skipped with a warning.
+    pub fn aliases(&self) -> (Vec<String>, Vec<Warning>) {
+        let commands = Commands { aliases: self.commands.aliases.clone(), disabled: Vec::new() };
+        commands.aliases_to_register(PLUGIN_NAME, |name| {
+            let node = format!("minecraft:command.{name}");
+            let builtin = pumbo_common::pumpkin::COMMAND_NODES.contains(&node.as_str())
+                || pumbo_common::pumpkin::UNGUARDED_ALIASES.iter().any(|(alias, ..)| *alias == name);
+            let owner = if builtin { Some("Pumpkin") } else { pumbo_common::pumpkin::pumbo_command_owner(name) };
+            owner.filter(|o| *o != "PumboAuth").map(str::to_string)
+        })
+    }
+
+    /// `pumboauth` and the short commands to register.
     pub fn admin_names(&self) -> Vec<String> {
-        let mut names = vec![PLUGIN_NAME.to_string()];
-        names.extend(self.commands.admin_aliases.iter().cloned());
-        names
+        std::iter::once(PLUGIN_NAME.to_string()).chain(self.aliases().0).collect()
     }
 }
 
@@ -94,13 +113,21 @@ impl Settings for Config {
                 && lang.bytes().all(|b| b.is_ascii_lowercase() || b == b'-' || b == b'_')
         });
         self.language = self.language.trim().to_lowercase();
-        let aliases: Vec<String> = self.commands.admin_aliases.iter().map(|a| a.trim().to_lowercase()).collect();
+        // `admin-aliases` is read as `aliases`; a file with both: the new one wins.
+        let default = CommandsCfg::default();
+        if self.commands.aliases == default.aliases && self.commands.admin_aliases != default.admin_aliases {
+            self.commands.aliases = std::mem::take(&mut self.commands.admin_aliases);
+        }
+        self.commands.admin_aliases = default.admin_aliases;
+        let aliases: Vec<String> =
+            self.commands.aliases.iter().map(|a| a.trim().trim_start_matches('/').to_lowercase()).collect();
         if let Some(bad) = aliases.iter().find(|a| !valid_alias(a)) {
-            check.invalid("commands.admin-aliases", bad, &"[\"pa\", \"auth\"]");
+            check.invalid("commands.aliases", bad, &"[\"pa\", \"auth\"]");
             self.commands = CommandsCfg::default();
         } else {
-            self.commands.admin_aliases = aliases;
+            self.commands.aliases = aliases;
         }
+        self.colors.validate(check);
         let mut s = self.settings();
         s.validate(check);
         (self.auth, self.sessions, self.nickname, self.premium, self.two_factor, self.import, self.hashing) =
@@ -127,12 +154,38 @@ mod tests {
 
     #[test]
     fn bad_values_fall_back() {
-        let (c, w) = config::load::<Config>("commands:\n  admin-aliases: [login]\nauth:\n  login-attempts: 0\n");
+        let (c, w) = config::load::<Config>("commands:\n  aliases: [login]\nauth:\n  login-attempts: 0\n");
         assert_eq!(c.commands, CommandsCfg::default());
         assert_eq!(c.auth.login_attempts, 1);
         assert_eq!(w.len(), 2, "{w:?}");
-        let (c, w) = config::load::<Config>("commands:\n  admin-aliases: []\n");
+        let (c, w) = config::load::<Config>("commands:\n  aliases: []\n");
         assert!(w.is_empty());
         assert_eq!(c.admin_names(), vec!["pumboauth"]);
+    }
+
+    /// Short commands and colours from the config; the old `admin-aliases`
+    /// still works and gives no warning.
+    #[test]
+    fn short_commands_and_colours_from_the_config() {
+        let (c, w) = config::load::<Config>("commands:\n  admin-aliases: [x]\n");
+        assert!(w.is_empty(), "{w:?}");
+        assert_eq!(c.admin_names(), vec!["pumboauth", "x"]);
+        let (c, w) = config::load::<Config>("commands:\n  admin-aliases: []\n");
+        assert!(w.is_empty(), "{w:?}");
+        assert_eq!(c.admin_names(), vec!["pumboauth"]);
+        let (c, _) = config::load::<Config>("commands:\n  aliases: [y]\n  admin-aliases: [x]\n");
+        assert_eq!(c.admin_names(), vec!["pumboauth", "y"]);
+        // /tp is Pumpkin's, /pb is PumboBans'
+        let (c, w) = config::load::<Config>("commands:\n  aliases: [auth, tp, pb]\n");
+        assert!(w.is_empty(), "{w:?}");
+        let (aliases, w) = c.aliases();
+        assert_eq!(aliases, ["auth"]);
+        assert_eq!(w.len(), 2, "{w:?}");
+        let (c, w) = config::load::<Config>("colors:\n  light: \"#123456\"\n");
+        assert!(w.is_empty(), "{w:?}");
+        let look = crate::look(&c.colors, &[]);
+        assert_eq!(look.ui.palette.light, pumbo_common::text::Color::Rgb(0x123456));
+        assert_eq!(look.root, "/pumboauth");
+        assert_eq!(crate::look(&Colors::default(), &c.aliases().0).root, "/pa");
     }
 }

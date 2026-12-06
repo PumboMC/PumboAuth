@@ -60,11 +60,12 @@ fn reload(rt: &mut state::Rt) -> Text {
         return style::error(&rt.auth.lang, "command-reload-failed", &Args::new().arg(style::value(&w.message)));
     }
     if cfg.admin_names() != rt.auth.admin_names {
-        warnings.push(Warning::new(Some("commands.admin-aliases"), "changes after a server restart"));
+        warnings.push(Warning::new(Some("commands.aliases"), "commands.aliases changes after a restart"));
     }
     for w in &warnings {
         api::warn(&format!("PumboAuth: config: {w}"));
     }
+    rt.auth.look = crate::look(&cfg.colors, rt.auth.admin_names.get(1..).unwrap_or_default());
     rt.auth.reload(cfg.settings(), lang);
     state::set_busy(pumbo_auth_core::look::Busy::new(&rt.auth.look, &rt.auth.lang));
     reloaded(&rt.auth, warnings.len())
@@ -101,13 +102,17 @@ impl Plugin for PumboAuth {
         for w in &warnings {
             api::warn(&format!("PumboAuth: config: {w}"));
         }
+        let (aliases, more) = cfg.aliases();
+        for w in &more {
+            api::warn(&format!("PumboAuth: config: {w}"));
+        }
         let store = Store::open(format!("{dir}/auth.redb"));
         let mut auth = Auth::new(cfg.settings(), lang, store);
-        auth.look = crate::look();
+        auth.look = crate::look(&cfg.colors, &aliases);
         if let Some(why) = &auth.store_error {
             api::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
         }
-        let admin_names = cfg.admin_names();
+        let admin_names: Vec<String> = std::iter::once(crate::PLUGIN_NAME.to_string()).chain(aliases).collect();
         auth.admin_names = admin_names.clone();
 
         // Players already online (a reload of the plugin) are logged in: the

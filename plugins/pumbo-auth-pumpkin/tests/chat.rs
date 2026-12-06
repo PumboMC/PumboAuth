@@ -111,7 +111,8 @@ fn lang(code: &str, file: Option<&str>) -> Lang {
 /// Auth as the plugin sets it up on Pumpkin.
 fn auth(code: &str, file: Option<&str>) -> Auth {
     let mut auth = Auth::new(settings(), lang(code, file), Ok(Store::in_memory()));
-    auth.look = pumbo_auth_pumpkin::look();
+    let cfg = pumbo_auth_pumpkin::config::Config::default();
+    auth.look = pumbo_auth_pumpkin::look(&cfg.colors, &cfg.aliases().0);
     auth
 }
 

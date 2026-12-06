@@ -17,5 +17,7 @@ The config file is written on the first start, with a short comment on every opt
 | `nickname.blocked` | none | Nicknames that are refused, `*` matches anything (`["admin*"]`). |
 | `nickname.premium-protection` | `true` | Offline players cannot join with a premium account's nickname. |
 | `two-factor.issuer` | `Minecraft` | The name shown in the authenticator app. |
+| `commands.aliases` | `[pa, auth]` | Short commands for `/pumboauth`; the first one is shown in the help. `[]` leaves only `/pumboauth`. Takes effect after a restart. |
+| `colors` | built in | PumboAuth's colours in chat as `#rrggbb`: `brackets`, `dark`, `light`, `labels`. |
 
 Every section also has `enabled`.

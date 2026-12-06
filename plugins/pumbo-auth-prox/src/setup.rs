@@ -43,6 +43,10 @@ pub struct Config {
     pub two_factor: TwoFactorCfg,
     pub import: ImportCfg,
     pub hashing: HashingCfg,
+    /// Short commands for `/pumboauth`.
+    pub commands: pumbo_common::config::Commands,
+    /// PumboAuth's colours in chat.
+    pub colors: pumbo_common::ui::Colors,
 }
 
 impl Default for Config {
@@ -58,6 +62,11 @@ impl Default for Config {
             two_factor: s.two_factor,
             import: s.import,
             hashing: s.hashing,
+            commands: pumbo_common::config::Commands {
+                aliases: vec![pumbo_auth_core::commands::ALIAS.into(), "auth".into()],
+                disabled: Vec::new(),
+            },
+            colors: pumbo_common::ui::Colors::default(),
         }
     }
 }
@@ -93,6 +102,8 @@ impl Settings for Config {
         }
         (self.auth, self.sessions, self.nickname, self.premium, self.two_factor, self.import, self.hashing) =
             (s.auth, s.sessions, s.nickname, s.premium, s.two_factor, s.import, s.hashing);
+        self.commands.validate(check);
+        self.colors.validate(check);
     }
 }
 

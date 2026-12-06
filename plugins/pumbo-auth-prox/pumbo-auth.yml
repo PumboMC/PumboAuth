@@ -3,14 +3,15 @@ id: pumbo-auth
 version: 0.1.3-beta
 api: "0.1"
 events: [pre-login, gate, virtual-input, disconnect, timer, command]
-short-name: auth
-short-alias: pa             # /pa = /pumboauth
+short-name: auth             # /pumboauth; short commands (/pa, /auth) are in config.yml
 # After PumboFilter (priority 100), in the same connection.
 gate: { name: auth, priority: 200, on-failure: deny }
 on-failure: { pre-login: deny }
 # Never written to a log and never sent to a server, even while PumboAuth is
 # not running (the proxy then answers that the login is unavailable).
-sensitive-commands: [login, l, log, register, reg, changepassword, changepass, cp, unregister, unreg, logout, destroysession, 2fa, totp, premium, license]
+# The short commands of config.yml are sensitive too (/pa forceregister has a
+# password); pa and auth, the default ones, are listed here.
+sensitive-commands: [login, l, log, register, reg, changepassword, changepass, cp, unregister, unreg, logout, destroysession, 2fa, totp, premium, license, pa, auth]
 
 publishes: ["pumbo:player-authenticated@1.0", "pumbo:player-registered@1.0"]
 # A ban ends the player's sessions (they log in with the password again).

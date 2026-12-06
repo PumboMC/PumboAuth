@@ -65,6 +65,10 @@ struct Seen {
 
 struct State {
     auth: Auth,
+    /// Short commands registered at start, and the list of the config then (a
+    /// change needs a restart of the plugin).
+    aliases: Vec<String>,
+    wanted: Vec<String>,
     players: HashMap<PlayerId, Seen>,
     by_uuid: HashMap<String, PlayerId>,
 }
@@ -92,6 +96,14 @@ impl Default for PumboAuth {
 
 fn uuid_of(p: &PlayerInfo) -> String {
     Uuid::from_high_low(p.profile.id.high, p.profile.id.low).to_string()
+}
+
+/// The chat look on the proxy: the colours of the config, the first
+/// registered short command in the help.
+fn look(cfg: &setup::Config, aliases: &[String]) -> pumbo_auth_core::look::Look {
+    let ui = pumbo_common::ui::Ui::new(pumbo_common::ui::AUTH).with_colors(&cfg.colors);
+    let root = format!("/{}", aliases.first().map_or("pumboauth", String::as_str));
+    pumbo_auth_core::look::Look { ui, root, ..Default::default() }
 }
 
 fn text(t: &Rich) -> Text {
@@ -226,7 +238,20 @@ impl PumboAuth {
         for w in &warnings {
             log::warn(&format!("PumboAuth: config: {w}"));
         }
+        // A short command another plugin holds is refused by the proxy; an old
+        // manifest of this plugin that still has it as `short-alias` already
+        // routes it here. They are sensitive: `/pa forceregister` has a password.
+        let (wanted, _) = cfg.commands.aliases_to_register("pumboauth", |_| None);
+        let mut aliases = Vec::new();
+        for alias in wanted {
+            match Command::new(&alias).usage(&format!("/{alias} help")).sensitive().register() {
+                Ok(()) => aliases.push(alias),
+                Err(e) if e.contains(setup::PLUGIN_ID) => aliases.push(alias),
+                Err(e) => log::warn(&format!("PumboAuth: /{alias} not registered, /pumboauth works: {e}")),
+            }
+        }
         let mut auth = Auth::new(cfg.settings(), lang, store);
+        auth.look = look(&cfg, &aliases);
         auth.others = others;
         if let Some(why) = &auth.store_error {
             log::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
@@ -269,7 +294,9 @@ impl PumboAuth {
         }
         scheduler::every(TICK_MS);
         *self.busy.borrow_mut() = pumbo_auth_core::look::Busy::new(&auth.look, &auth.lang);
-        *self.state.borrow_mut() = Some(State { auth, players: HashMap::new(), by_uuid: HashMap::new() });
+        let wanted = cfg.commands.aliases.clone();
+        *self.state.borrow_mut() =
+            Some(State { auth, aliases, wanted, players: HashMap::new(), by_uuid: HashMap::new() });
         log::info(&format!("PumboAuth {} loaded (gate \"auth\")", env!("CARGO_PKG_VERSION")));
         Ok(())
     }
@@ -288,10 +315,17 @@ impl PumboAuth {
             log::warn(&format!("PumboAuth: reload refused, the current settings stay: {w}"));
             return Err(w.message.clone());
         }
+        if self.with(|s| cfg.commands.aliases != s.wanted) == Some(true) {
+            warnings.push(pumbo_common::config::Warning::new(
+                Some("commands.aliases"),
+                "commands.aliases changes after /prox plugins reload pumbo-auth",
+            ));
+        }
         for w in &warnings {
             log::warn(&format!("PumboAuth: config: {w}"));
         }
         let busy = self.with(|s| {
+            s.auth.look = look(&cfg, &s.aliases);
             s.auth.reload(cfg.settings(), lang);
             s.auth.others = others;
             s.auth.config_error = None;
@@ -611,6 +645,11 @@ impl pumbo_sdk::Plugin for PumboAuth {
     }
 
     async fn on_command(&self, e: CommandEvent) {
+        // `/pa <args>`
+        if self.with(|s| s.aliases.contains(&e.name)) == Some(true) {
+            self.admin(e.player, e.args);
+            return;
+        }
         if let Some(sub) = e.name.strip_prefix(ADMIN) {
             let mut args = vec![sub.to_string()];
             args.extend(e.args);
