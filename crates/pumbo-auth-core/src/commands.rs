@@ -3,9 +3,9 @@
 
 use pumbo_common::command::{Commands, Dispatch, Sub};
 use pumbo_common::help::{Entry, Help};
-use pumbo_common::rich::{Line, Text};
+use pumbo_common::rich::{Line, Segment, Text};
 use pumbo_common::style;
-use pumbo_common::text::Args;
+use pumbo_common::text::{Args, Style};
 
 use crate::ID;
 use crate::flow::{Auth, Effect};
@@ -360,28 +360,38 @@ pub fn import(auth: &Auth, text: &str, now: u64) -> Text {
     }
 }
 
+/// `stats`: a panel of eight fields, the database with a dot of its state.
 fn stats(auth: &Auth) -> Text {
     let lang = &auth.lang;
+    let ui = &auth.look.ui;
     let s = auth.stats;
-    let n = |v: u64| style::value(style::number(lang, v));
+    let number = |v: u64| Line::from(Segment::colored(style::number(lang, v), style::VALUE));
+    let field = |key: &str, value: Line| ui.field(&lang.get(key), value);
     let accounts = auth.accounts().and_then(|st| st.count_accounts().ok()).unwrap_or(0);
-    let mut text = style::info(
-        lang,
-        "stats-online",
-        &Args::new().arg(n(auth.held().len() as u64)).arg(n(auth.online_count() as u64)).arg(n(accounts)),
-    );
-    let db = match &auth.store_error {
-        None => lang.get("stats-ok"),
-        Some(e) => e.clone(),
+    let online = Args::new()
+        .arg(style::value(style::number(lang, auth.held().len() as u64)))
+        .arg(style::value(style::number(lang, auth.online_count() as u64)));
+    let (dot, db) = match &auth.store_error {
+        None => (style::SUCCESS, lang.get("stats-ok")),
+        Some(e) => (style::ERROR, e.clone()),
     };
-    for l in [
-        lang.format(
-            "stats-logins",
-            &Args::new().arg(n(s.logins)).arg(n(s.registrations)).arg(n(s.sessions)).arg(n(s.premium)).arg(n(s.wrong)),
+    let rows = vec![
+        field(
+            "stats-label-online",
+            Line::parse_with(&lang.format("stats-online-of", &online), Style::colored(style::INFO)),
         ),
-        lang.format("stats-database", &Args::new().arg(style::value(db))),
-    ] {
-        text.push(Line::parse(&format!("{}{l}", style::code(style::INFO))));
-    }
-    text
+        field("stats-label-accounts", number(accounts)),
+        field("stats-label-premium", number(s.premium)),
+        field("stats-label-logins", number(s.logins)),
+        field("stats-label-sessions", number(s.sessions)),
+        field("stats-label-registrations", number(s.registrations)),
+        field("stats-label-wrong", number(s.wrong)),
+        field(
+            "stats-label-database",
+            Line::from(pumbo_common::ui::dot(dot))
+                .with(Segment::new(" ", Style::default()))
+                .with(Segment::colored(db, style::VALUE)),
+        ),
+    ];
+    ui.panel(Line::from(Segment::colored(lang.get("stats-title"), ui.palette.light)), rows, Line::new())
 }

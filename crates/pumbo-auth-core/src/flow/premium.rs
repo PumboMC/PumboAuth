@@ -113,8 +113,7 @@ impl Auth {
                 if let Some(p) = self.players.get_mut(uuid) {
                     p.pending = Some(Pending::Premium { until: now + PENDING_PREMIUM_MS });
                 }
-                let a = Args::new().arg(style::command(format!("/premium {keyword}")));
-                vec![self.say(uuid, style::warn(&self.lang, "premium-warning", &a))]
+                vec![Effect::Say(uuid.to_string(), crate::panels::premium_question(&self.look, &self.lang, &keyword))]
             }
         }
     }

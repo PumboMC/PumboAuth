@@ -81,7 +81,10 @@ totp-wrong-code: Zły kod.
 
 premium-not-verified: Najpierw wejdź kontem premium (oficjalnym launcherem), potem znowu użyj /premium.
 premium-already: To konto już loguje się przez premium.
-premium-warning: Potem wejdziesz tylko tym kontem premium, a hasło zostanie usunięte. Wpisz {0} w ciągu 30 sekund.
+premium-title: Logowanie premium
+premium-warn-account: "! Potem wejdziesz tylko tym kontem premium."
+premium-warn-password: "! Hasło zostanie usunięte."
+premium-within: w ciągu 30 sekund
 premium-enabled: Logowanie premium włączone, bez hasła następnym razem.
 premium-not-pending: Zacznij od {0}
 
@@ -125,9 +128,16 @@ admin-imported: "Zaimportowano kont: {0}, pominięto istniejących: {1}, złych 
 admin-import-disabled: Import jest wyłączony w configu.
 admin-file-name: "Zła nazwa pliku {0}: użyj pliku z folderu danych wtyczki."
 admin-file-error: "Nie da się odczytać {0}: {1}"
-stats-online: "Logują się teraz: {0} z {1} graczy. Kont: {2}"
-stats-logins: "Logowania: {0}, nowe konta: {1}, sesją: {2}, premium: {3}, złe hasła: {4}"
-stats-database: "Baza: {0}"
+stats-title: Statystyki
+stats-label-online: Logują się teraz
+stats-online-of: "{0} z {1} graczy"
+stats-label-accounts: Konta
+stats-label-premium: Premium
+stats-label-logins: Logowania
+stats-label-sessions: Sesją
+stats-label-registrations: Nowe konta
+stats-label-wrong: Złe hasła
+stats-label-database: Baza
 stats-ok: działa
 database-error: "Baza nie działa: {0}"
 reloaded-warnings: "Przeładowano, ostrzeżeń: {0}; szczegóły w logu serwera."

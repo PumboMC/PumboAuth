@@ -72,3 +72,15 @@ pub fn recovery(look: &Look, lang: &Lang, codes: &[String]) -> Text {
     rows.push(ui.text_row(Line::parse_with(&lang.get("totp-codes-keep"), Style::colored(style::WARN))));
     ui.panel(Line::from(Segment::colored(lang.get("totp-enabled-title"), ui.palette.light)), rows, Line::new())
 }
+
+/// The question before premium login: what changes, as warnings, and the
+/// command that confirms it, typed with a click.
+pub fn premium_question(look: &Look, lang: &Lang, keyword: &str) -> Text {
+    let ui = &look.ui;
+    let warn = |key: &str| ui.text_row(Line::parse_with(&lang.get(key), Style::colored(style::WARN)));
+    let confirm = Line::from(Segment::colored("> ", style::MUTED))
+        .append(typed(look, lang, &format!("/premium {keyword}")))
+        .with(Segment::colored(format!("   {}", lang.get("premium-within")), style::INFO));
+    let rows = vec![warn("premium-warn-account"), warn("premium-warn-password"), confirm];
+    ui.panel(Line::from(Segment::colored(lang.get("premium-title"), ui.palette.light)), rows, Line::new())
+}

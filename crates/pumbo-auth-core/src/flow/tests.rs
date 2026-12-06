@@ -241,7 +241,9 @@ fn premium_with_a_password_account_logs_in_with_the_password() {
     let fx = a.command(P, "login hunter22", T0 + 11_000).1;
     assert!(finished(&fx));
     // /premium <password>, then /premium confirm
-    assert!(said(&a.command(P, "premium hunter22", T0 + 12_000).1)[0].contains("Type /premium confirm"));
+    // the question is a panel, the command is typed with a click
+    let q = said(&a.command(P, "premium hunter22", T0 + 12_000).1)[0].clone();
+    assert!(q.contains("Premium login") && q.contains("> /premium confirm   within 30 seconds"), "{q}");
     assert!(said(&a.command(P, "premium confirm", T0 + 13_000).1)[0].contains("Premium login is on"));
     a.leave(P);
     assert!(!has(&a.join(info("Steve", P, true), None, T0 + 20_000), |e| matches!(e, Effect::Hold(_))));

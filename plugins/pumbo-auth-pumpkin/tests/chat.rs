@@ -34,30 +34,24 @@ const CODES: [&str; 8] =
 /// cannot be shortened); every other line fits one.
 const TWO_LINES: &[&str] = &[];
 
-/// Screens whose lines are not panels yet (premium, stats).
-const LATER: &[&str] = &["A6", "A7"];
-
 #[derive(Default)]
 struct Snapshot {
     out: String,
     /// Random text and what stands in its place.
     masks: Vec<(String, String)>,
-    /// The screen being written.
-    current: String,
 }
 
 impl Snapshot {
     fn screen(&mut self, screen: &str, who: &str, what: &str) {
-        self.current = screen.to_string();
         writeln!(self.out, "\n== {screen} {who}: {what}").unwrap();
     }
 
-    /// A chat message; every message to a player fits the chat (320 px),
-    /// apart from the texts of [`TWO_LINES`]. Admin replies of one line may
-    /// wrap.
+    /// A chat message; every line of a panel and of a message to a player
+    /// fits the chat (320 px), apart from the texts of [`TWO_LINES`]. Admin
+    /// replies of one line may wrap.
     fn chat(&mut self, t: &Text) {
-        let later = LATER.contains(&self.current.as_str());
-        for line in t.lines.iter().filter(|l| !later && !l.plain().starts_with("[PA] ")) {
+        let reply = t.lines.len() == 1 && t.plain().starts_with("[PA] ");
+        for line in t.lines.iter().filter(|_| !reply) {
             let plain = line.plain();
             let allowed = TWO_LINES.iter().any(|start| plain.trim_start().trim_start_matches("• ").starts_with(start));
             assert!(allowed || line.width() <= rich::CHAT_WIDTH, "{} px: {plain}", line.width());

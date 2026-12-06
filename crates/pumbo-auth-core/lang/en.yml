@@ -81,7 +81,10 @@ totp-wrong-code: Wrong code.
 
 premium-not-verified: Join with your premium (official) account first, then run /premium again.
 premium-already: This account already logs in with premium.
-premium-warning: After this you can only join with this premium account, and the password is removed. Type {0} within 30 seconds.
+premium-title: Premium login
+premium-warn-account: "! After this only this premium account can join."
+premium-warn-password: "! The password is removed."
+premium-within: within 30 seconds
 premium-enabled: Premium login is on, no password next time.
 premium-not-pending: Start with {0}
 
@@ -125,9 +128,16 @@ admin-imported: Imported {0} accounts, skipped {1} existing, {2} lines were inva
 admin-import-disabled: Import is turned off in the config.
 admin-file-name: "Invalid file name {0}: use a file in the plugin data folder."
 admin-file-error: "Cannot read {0}: {1}"
-stats-online: "Logging in now: {0} of {1} players. Accounts: {2}"
-stats-logins: "Logins: {0}, new accounts: {1}, by session: {2}, premium: {3}, wrong passwords: {4}"
-stats-database: "Database: {0}"
+stats-title: Stats
+stats-label-online: Logging in now
+stats-online-of: "{0} of {1} players"
+stats-label-accounts: Accounts
+stats-label-premium: Premium
+stats-label-logins: Logins
+stats-label-sessions: By session
+stats-label-registrations: New accounts
+stats-label-wrong: Wrong passwords
+stats-label-database: Database
 stats-ok: ok
 database-error: "The database is not available: {0}"
 reloaded-warnings: Reloaded with {0} warnings, see the server log.
