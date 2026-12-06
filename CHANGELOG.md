@@ -2,6 +2,13 @@
 
 All notable changes to PumboAuth, one section per release. The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/).
 
+## [Unreleased]
+
+### Changed
+
+- New chat look, the same as PumboPerms in PumboAuth's own colours: replies start with `[PA]`, and the help is one panel with the commands under `/pa`.
+- `<player>` instead of `<nick>` in usage lines and the help.
+
 ## [0.1.3-beta] - 2026-10-30
 
 ### Added

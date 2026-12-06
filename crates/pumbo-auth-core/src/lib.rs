@@ -20,6 +20,7 @@ pub mod config;
 pub mod flow;
 pub mod hashing;
 pub mod import;
+pub mod look;
 pub mod rules;
 pub mod store;
 pub mod totp;

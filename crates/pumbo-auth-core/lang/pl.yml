@@ -79,28 +79,28 @@ premium-enabled: Logowanie premium włączone. Następnym razem zalogujesz się 
 premium-not-pending: Zacznij od {0}
 
 help-section: Admin
-help-reload: Przeładowuje config i komunikaty
+help-reload: Przeładuj config i komunikaty
 help-stats: Logowania, konta i gracze
-help-forceregister: Zakłada konto
-help-forceregister-details: "Gracz loguje się potem tym hasłem.{nl}Przykład: /pumboauth forceregister Steve tajne123"
-help-forcechangepassword: Ustawia hasło
+help-forceregister: Załóż konto
+help-forceregister-details: "Gracz loguje się potem tym hasłem.{nl}Przykład: /pa forceregister Steve tajne123"
+help-forcechangepassword: Ustaw hasło
 help-forcechangepassword-details: Zmienia też konto premium z powrotem na zwykłe.
-help-unregister: Usuwa konto
+help-unregister: Usuń konto
 help-unregister-details: Gracz online zostaje rozłączony.
-help-forcelogin: Loguje czekającego gracza
+help-forcelogin: Zaloguj czekającego gracza
 help-forcelogin-details: Dla gracza, który teraz jest przy logowaniu.
-help-forcepremium: Robi konto premium
+help-forcepremium: Zrób konto premium
 help-forcepremium-details: Następne wejście premium z tym nickiem przejmuje konto; hasło jest usuwane.
-help-forceoffline: Robi konto zwykłym
+help-forceoffline: Zrób konto zwykłym
 help-forceoffline-details: Konto znowu loguje się hasłem; ustaw je przez forcechangepassword.
-help-reset2fa: Wyłącza logowanie dwuetapowe
+help-reset2fa: Wyłącz logowanie dwuetapowe
 help-reset2fa-details: Dla gracza, który zgubił aplikację.
-help-unblock: Czyści nieudane logowania
+help-unblock: Wyczyść nieudane logowania
 help-unblock-details: Adresu albo nicku.
-help-logout: Usuwa sesje konta
+help-logout: Zakończ sesje konta
 help-logout-details: Gracz zaloguje się następnym razem hasłem.
-help-import: Importuje konta z AuthMe
-help-import-details: "Plik CSV (nick,hash) w folderze danych wtyczki.{nl}Przykład: /pumboauth import authme authme.csv"
+help-import: Importuj konta
+help-import-details: "Plik CSV (nick,hash) w folderze danych wtyczki.{nl}Przykład: /pa import authme authme.csv"
 
 admin-registered: "{0} ma teraz konto."
 admin-exists: "{0} ma już konto."

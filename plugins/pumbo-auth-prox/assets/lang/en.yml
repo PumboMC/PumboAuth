@@ -124,10 +124,10 @@ premium-enabled: Premium login is on. Next time you are logged in automatically.
 premium-not-pending: Start with {0}
 
 help-section: Admin
-help-reload: Reload the config and messages
+help-reload: Reload config and messages
 help-stats: Logins, accounts and players
 help-forceregister: Create an account
-help-forceregister-details: "The player then logs in with this password.{nl}Example: /pumboauth forceregister Steve secret123"
+help-forceregister-details: "The player then logs in with this password.{nl}Example: /pa forceregister Steve secret123"
 help-forcechangepassword: Set a password
 help-forcechangepassword-details: Also turns a premium account back into a normal one.
 help-unregister: Remove an account
@@ -142,10 +142,10 @@ help-reset2fa: Turn off two-factor login
 help-reset2fa-details: For a player who lost their authenticator.
 help-unblock: Clear failed logins
 help-unblock-details: Of an address or a nickname.
-help-logout: Remove the sessions of an account
+help-logout: End an account's sessions
 help-logout-details: The player logs in with the password next time.
-help-import: Import accounts from AuthMe
-help-import-details: "A CSV file (nickname,hash) in the plugin data folder.{nl}Example: /pumboauth import authme authme.csv"
+help-import: Import accounts
+help-import-details: "A CSV file (nickname,hash) in the plugin data folder.{nl}Example: /pa import authme authme.csv"
 
 admin-registered: "{0} has an account now."
 admin-exists: "{0} already has an account."

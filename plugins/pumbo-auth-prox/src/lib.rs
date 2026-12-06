@@ -406,11 +406,14 @@ impl PumboAuth {
             }
             Some(Outcome::Reload) => {
                 let result = self.reload();
-                let t = self.with(|s| match &result {
-                    Ok(warnings) => cmds::reloaded(&s.auth, *warnings),
-                    Err(err) => {
-                        style::error(&s.auth.lang, "command-reload-failed", &Args::new().arg(style::value(err)))
-                    }
+                let t = self.with(|s| {
+                    let t = match &result {
+                        Ok(warnings) => cmds::reloaded(&s.auth, *warnings),
+                        Err(err) => {
+                            style::error(&s.auth.lang, "command-reload-failed", &Args::new().arg(style::value(err)))
+                        }
+                    };
+                    s.auth.look.reply(&s.auth.lang, sender.console, t)
                 });
                 if let Some(t) = t {
                     reply(player, &t);
@@ -418,7 +421,9 @@ impl PumboAuth {
             }
             Some(Outcome::Import(file)) => {
                 let t = match std::fs::read_to_string(format!("{}/{file}", self.data_dir)) {
-                    Ok(content) => self.with(|s| cmds::import(&s.auth, &content, now_ms())),
+                    Ok(content) => self.with(|s| {
+                        s.auth.look.reply(&s.auth.lang, sender.console, cmds::import(&s.auth, &content, now_ms()))
+                    }),
                     Err(e) => Some(Rich::parse(&format!("&cCannot read {file}: {e}"))),
                 };
                 if let Some(t) = t {

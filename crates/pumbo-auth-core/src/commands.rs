@@ -2,7 +2,7 @@
 //! `pumbo.auth.<action>`).
 
 use pumbo_common::command::{Commands, Dispatch, Sub};
-use pumbo_common::help::Help;
+use pumbo_common::help::{Entry, Help};
 use pumbo_common::rich::{Line, Text};
 use pumbo_common::style;
 use pumbo_common::text::Args;
@@ -37,23 +37,28 @@ pub const LABEL: &str = "/pumboauth";
 pub const ALIAS: &str = "pa";
 
 pub fn tree() -> Commands<Action> {
+    tree_at(LABEL)
+}
+
+/// [`tree`] with usage lines under `root` (`/pa`).
+fn tree_at(root: &str) -> Commands<Action> {
     let sub = |name, action: Action, usage, min| {
         Sub::new(name, name, action).usage(usage, min).description(help_key(name)).details(details_key(name))
     };
     Commands::new(ID)
-        .label(LABEL)
+        .label(root)
         .short_alias(format!("/{ALIAS}"))
         .with(Sub::new("reload", "reload", Action::Reload).description("help-reload"))
         .with(Sub::new("stats", "stats", Action::Stats).description("help-stats"))
-        .with(sub("forceregister", Action::ForceRegister, "<nick> <password>", 2))
-        .with(sub("forcechangepassword", Action::ForceChangePassword, "<nick> <password>", 2))
-        .with(sub("unregister", Action::Unregister, "<nick>", 1))
-        .with(sub("forcelogin", Action::ForceLogin, "<nick>", 1))
-        .with(sub("forcepremium", Action::ForcePremium, "<nick>", 1))
-        .with(sub("forceoffline", Action::ForceOffline, "<nick>", 1))
-        .with(sub("reset2fa", Action::Reset2fa, "<nick>", 1))
-        .with(sub("unblock", Action::Unblock, "<ip|nick>", 1))
-        .with(sub("logout", Action::Logout, "<nick>", 1))
+        .with(sub("forceregister", Action::ForceRegister, "<player> <password>", 2))
+        .with(sub("forcechangepassword", Action::ForceChangePassword, "<player> <password>", 2))
+        .with(sub("unregister", Action::Unregister, "<player>", 1))
+        .with(sub("forcelogin", Action::ForceLogin, "<player>", 1))
+        .with(sub("forcepremium", Action::ForcePremium, "<player>", 1))
+        .with(sub("forceoffline", Action::ForceOffline, "<player>", 1))
+        .with(sub("reset2fa", Action::Reset2fa, "<player>", 1))
+        .with(sub("unblock", Action::Unblock, "<ip|player>", 1))
+        .with(sub("logout", Action::Logout, "<player>", 1))
         .with(sub("import", Action::Import, "authme <file>", 2))
         .with(Sub::new("version", "version", Action::Version).description("version-description"))
 }
@@ -111,11 +116,30 @@ pub fn reloaded(auth: &Auth, warnings: usize) -> Text {
     }
 }
 
+/// The help: every command in one panel, under the short command.
 fn help(auth: &Auth, sender: &Sender, page: usize) -> Text {
-    let help = Help::from_commands("PumboAuth", style::accent::AUTH, &tree(), &auth.lang)
+    let (look, lang) = (&auth.look, &auth.lang);
+    let tree = tree_at(&look.root);
+    let mut help = Help::new("PumboAuth", look.ui.palette.light, tree.help_line())
         .version(env!("CARGO_PKG_VERSION"))
-        .section(auth.lang.get("help-section"));
-    if sender.console { help.console(&auth.lang, sender.allowed) } else { help.chat(&auth.lang, page, sender.allowed) }
+        .section(lang.get("help-section"))
+        .root(look.root.clone())
+        .per_page(usize::MAX)
+        .tag(look.ui.tag(), Line::parse("&8> "))
+        .whole_descriptions()
+        .framed()
+        .palette(look.ui.palette)
+        .permission_names(look.node);
+    for sub in tree.subs() {
+        let details = if sub.details.is_empty() { String::new() } else { lang.get(sub.details) };
+        help.push(
+            Entry::new(format!("{} {}", look.root, sub.name), lang.get(sub.description))
+                .args(sub.usage)
+                .details(details)
+                .permission(tree.permission(sub)),
+        );
+    }
+    if sender.console { help.console(lang, sender.allowed) } else { help.chat(lang, page, sender.allowed) }
 }
 
 fn ok(auth: &Auth, key: &str, args: &Args) -> Outcome {
@@ -130,17 +154,26 @@ fn db_error(auth: &Auth, e: impl std::fmt::Display) -> Outcome {
     fail(auth, "database-error", &Args::new().arg(style::value(e)))
 }
 
-/// Runs `/pumboauth <args>`. `platform` is shown by `version`.
+/// Runs `/pumboauth <args>`. `platform` is shown by `version`. A reply is an
+/// admin reply in chat ([`crate::look::Look::reply`]).
 pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, now: u64) -> Outcome {
-    let tree = tree();
+    match answer(auth, sender, args, platform, now) {
+        Outcome::Reply(t, fx) => Outcome::Reply(auth.look.reply(&auth.lang, sender.console, t), fx),
+        other => other,
+    }
+}
+
+fn answer(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, now: u64) -> Outcome {
+    let tree = tree_at(&auth.look.root);
     let lang = auth.lang.clone();
+    let light = auth.look.ui.palette.light;
     match tree.dispatch(args, sender.allowed) {
         Dispatch::Help { page } => Outcome::Reply(help(auth, sender, page), Vec::new()),
         Dispatch::Unknown { name } => {
-            Outcome::Reply(style::unknown_subcommand(&lang, style::accent::AUTH, &name, &tree.help_line()), Vec::new())
+            Outcome::Reply(style::unknown_subcommand(&lang, light, &name, &tree.help_line()), Vec::new())
         }
         Dispatch::NoPermission { .. } => fail(auth, "command-no-permission", &Args::new()),
-        Dispatch::Usage { usage } => Outcome::Reply(style::usage(&lang, style::accent::AUTH, &usage), Vec::new()),
+        Dispatch::Usage { usage } => Outcome::Reply(style::usage(&lang, light, &usage), Vec::new()),
         Dispatch::Run { sub, args } => {
             let nick = args.first().cloned().unwrap_or_default();
             let v = style::value(&nick);
@@ -149,7 +182,7 @@ pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, no
                 Action::Version => Outcome::Reply(
                     style::version(
                         "PumboAuth",
-                        style::accent::AUTH,
+                        light,
                         env!("CARGO_PKG_VERSION"),
                         [(lang.get("version-platform"), platform.to_string())],
                     ),
@@ -161,7 +194,7 @@ pub fn run(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, no
                         return fail(auth, "admin-import-disabled", &Args::new());
                     }
                     if !nick.eq_ignore_ascii_case("authme") {
-                        return Outcome::Reply(style::usage(&lang, style::accent::AUTH, &tree.usage(sub)), Vec::new());
+                        return Outcome::Reply(style::usage(&lang, light, &tree.usage(sub)), Vec::new());
                     }
                     let file = args.get(1).cloned().unwrap_or_default();
                     if file.is_empty() || file.contains("..") || file.starts_with('/') {

@@ -108,22 +108,23 @@ pub fn admin(server: &Server, player: Option<&Player>, args: &[String]) -> Text 
     let now = now_ms();
     let out = state::with(|rt| match commands::run(&mut rt.auth, &sender, args, &crate::platform(), now) {
         Outcome::Reply(t, fx) => (t, fx),
-        Outcome::Reload => (super::reload(rt), Vec::new()),
+        Outcome::Reload => {
+            let t = super::reload(rt);
+            (rt.auth.look.reply(&rt.auth.lang, sender.console, t), Vec::new())
+        }
         Outcome::Import(file) => {
             let path = format!("{}/{file}", rt.dir);
-            match std::fs::read_to_string(&path) {
-                Ok(text) => (commands::import(&rt.auth, &text, now), Vec::new()),
-                Err(e) => (
-                    pumbo_common::style::error(
-                        &rt.auth.lang,
-                        "admin-file-error",
-                        &pumbo_common::text::Args::new()
-                            .arg(pumbo_common::style::value(&file))
-                            .arg(pumbo_common::style::value(e)),
-                    ),
-                    Vec::new(),
+            let t = match std::fs::read_to_string(&path) {
+                Ok(text) => commands::import(&rt.auth, &text, now),
+                Err(e) => pumbo_common::style::error(
+                    &rt.auth.lang,
+                    "admin-file-error",
+                    &pumbo_common::text::Args::new()
+                        .arg(pumbo_common::style::value(&file))
+                        .arg(pumbo_common::style::value(e)),
                 ),
-            }
+            };
+            (rt.auth.look.reply(&rt.auth.lang, sender.console, t), Vec::new())
         }
     });
     let Some((reply, fx)) = out else { return Text::parse("&cPumboAuth is busy, try again.") };

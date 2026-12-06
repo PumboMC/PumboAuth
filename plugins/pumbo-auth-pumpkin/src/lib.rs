@@ -30,6 +30,11 @@ pub fn pumpkin_node(node: &str) -> String {
     format!("{PLUGIN_NAME}:{action}")
 }
 
+/// The chat look on Pumpkin: permissions in the help as Pumpkin writes them.
+pub fn look() -> pumbo_auth_core::look::Look {
+    pumbo_auth_core::look::Look { node: pumpkin_node, ..Default::default() }
+}
+
 /// The server this file is for, as `version` and the load line show it. A 26.3
 /// build is for Pumpkin 0.2.1; build.sh sets `PUMBO_PUMPKIN=0.2.0` for the
 /// 0.2.0 file.

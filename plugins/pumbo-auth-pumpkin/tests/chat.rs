@@ -95,8 +95,11 @@ fn lang(code: &str, file: Option<&str>) -> Lang {
     lang
 }
 
+/// Auth as the plugin sets it up on Pumpkin.
 fn auth(code: &str, file: Option<&str>) -> Auth {
-    Auth::new(settings(), lang(code, file), Ok(Store::in_memory()))
+    let mut auth = Auth::new(settings(), lang(code, file), Ok(Store::in_memory()));
+    auth.look = pumbo_auth_pumpkin::look();
+    auth
 }
 
 fn join(name: &str, uuid: &str, premium: bool) -> JoinInfo {
@@ -108,7 +111,7 @@ fn run(a: &mut Auth, console: bool, allowed: &dyn Fn(&str) -> bool, line: &str) 
     let sender = Sender { console, allowed };
     match commands::run(a, &sender, &args, PLATFORM, T0) {
         Outcome::Reply(t, _) => t,
-        Outcome::Reload => commands::reloaded(a, 0),
+        Outcome::Reload => a.look.reply(&a.lang, console, commands::reloaded(a, 0)),
         Outcome::Import(file) => Text::parse(&format!("import {file}")),
     }
 }
@@ -144,7 +147,7 @@ fn admin(s: &mut Snapshot) {
         s.chat(&run(&mut a, false, &all, line));
     }
     s.screen("S2", "admin", "reload with 2 warnings");
-    s.chat(&commands::reloaded(&a, 2));
+    s.chat(&a.look.reply(&a.lang, false, commands::reloaded(&a, 2)));
     s.screen("S2", "player", "/pumboauth stats");
     s.chat(&run(&mut a, false, &none, "stats"));
 

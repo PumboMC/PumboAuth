@@ -208,6 +208,8 @@ pub struct Auth {
     /// Names of the admin command (`pumboauth` and its aliases).
     pub admin_names: Vec<String>,
     pub stats: Stats,
+    /// The chat look on this platform.
+    pub look: crate::look::Look,
     /// Why logins are refused although the database works (a config.yml that
     /// does not load and has no good copy).
     pub config_error: Option<String>,
@@ -237,6 +239,7 @@ impl Auth {
             players: HashMap::new(),
             admin_names: vec!["pumboauth".into()],
             stats: Stats::default(),
+            look: crate::look::Look::default(),
             config_error: None,
             warned_shared: false,
             purged_at: 0,

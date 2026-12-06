@@ -102,6 +102,7 @@ impl Plugin for PumboAuth {
         }
         let store = Store::open(format!("{dir}/auth.redb"));
         let mut auth = Auth::new(cfg.settings(), lang, store);
+        auth.look = crate::look();
         if let Some(why) = &auth.store_error {
             api::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
         }
