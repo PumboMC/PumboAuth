@@ -301,12 +301,23 @@ fn two_factor() {
     register(&mut a);
     let t = T0 + 100_000;
     let fx = cmd(&mut a, "2fa enable hunter22", t);
-    let key = said(&fx)[0].rsplit(' ').next().unwrap().to_string();
+    // a panel, the key and the link copy themselves
+    let copies = |fx: &[Effect]| -> Vec<String> {
+        fx.iter()
+            .filter_map(|e| if let Effect::Say(_, t) = e { Some(t.clone()) } else { None })
+            .flat_map(|t| t.lines.into_iter().flat_map(|l| l.segments))
+            .filter_map(|s| if let Some(Click::Copy(v)) = s.click { Some(v) } else { None })
+            .collect()
+    };
+    let copied = copies(&fx);
+    let key = copied.iter().find(|v| !v.starts_with("otpauth://")).unwrap().clone();
     assert_eq!(key.len(), 32);
+    assert!(copied.iter().any(|v| v.starts_with("otpauth://") && v.contains(&key)));
+    assert!(said(&fx)[0].contains("① Add this key") && said(&fx)[0].contains("② Confirm with /2fa confirm <code>"));
     assert!(said(&cmd(&mut a, "2fa confirm 000000", t + 1000))[0].contains("Wrong code"));
     let fx = cmd(&mut a, &format!("2fa confirm {}", code_for(&key, t + 31_000)), t + 31_000);
     assert!(said(&fx)[0].contains("Two-factor login is on"));
-    let recovery: Vec<String> = said(&fx)[1].trim_start_matches("A » ").split_whitespace().map(String::from).collect();
+    let recovery: Vec<String> = copies(&fx);
     assert_eq!(recovery.len(), 8);
     // log in again: password, then the code
     a.leave(U);

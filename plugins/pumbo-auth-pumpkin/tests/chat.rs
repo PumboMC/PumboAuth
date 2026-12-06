@@ -34,8 +34,8 @@ const CODES: [&str; 8] =
 /// cannot be shortened); every other line fits one.
 const TWO_LINES: &[&str] = &[];
 
-/// Screens whose lines are not panels yet (two-factor login, premium, stats).
-const LATER: &[&str] = &["A4", "A5", "A6", "A7"];
+/// Screens whose lines are not panels yet (premium, stats).
+const LATER: &[&str] = &["A6", "A7"];
 
 #[derive(Default)]
 struct Snapshot {
@@ -212,7 +212,7 @@ fn two_factor(s: &mut Snapshot) {
         .iter()
         .find_map(|e| match e {
             Effect::Say(_, t) => t.lines.iter().flat_map(|l| &l.segments).find_map(|s| match &s.click {
-                Some(Click::Copy(u)) => Some(u.clone()),
+                Some(Click::Copy(u)) if u.starts_with("otpauth://") => Some(u.clone()),
                 _ => None,
             }),
             _ => None,
@@ -220,6 +220,10 @@ fn two_factor(s: &mut Snapshot) {
         .unwrap();
     let secret = url.split("secret=").nth(1).unwrap().split('&').next().unwrap().to_string();
     s.masks.push((secret.clone(), KEY.into()));
+    let grouped = |k: &str| {
+        k.chars().collect::<Vec<_>>().chunks(4).map(|c| c.iter().collect::<String>()).collect::<Vec<_>>().join(" ")
+    };
+    s.masks.push((grouped(&secret), grouped(KEY)));
     s.effects(&fx);
     let raw = totp::base32_decode(&secret).unwrap();
     let now = t + 31_000;

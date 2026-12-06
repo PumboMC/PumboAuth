@@ -110,12 +110,17 @@ logout-success: "Your session was removed: next time you log in with your passwo
 totp-off: Two-factor login is turned off on this server.
 totp-already-enabled: Two-factor login is already on.
 totp-not-enabled: Two-factor login is not on.
-totp-setup: "Add this key to your authenticator app: {0}"
-totp-setup-copy: "[click to copy the setup link]"
-totp-confirm-prompt: Then confirm with {0}
+totp-setup-title: Two-factor login
+totp-step-key: Add this key to your authenticator app
+totp-key: Key
+totp-link: Setup link
+totp-link-copy: click to copy
+totp-step-confirm: "Confirm with {0}"
 totp-not-pending: Start with {0}
-totp-enabled: "Two-factor login is on. Recovery codes, each works once:"
-totp-recovery-codes: "{0}"
+totp-enabled: Two-factor login is on.
+totp-enabled-title: Two-factor login is on
+totp-codes: "Recovery codes, each works once:"
+totp-codes-keep: "! Keep them outside the game."
 totp-disabled: Two-factor login is off.
 totp-wrong-code: Wrong code.
 

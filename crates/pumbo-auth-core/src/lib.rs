@@ -21,6 +21,7 @@ pub mod flow;
 pub mod hashing;
 pub mod import;
 pub mod look;
+pub mod panels;
 pub mod rules;
 pub mod store;
 pub mod totp;

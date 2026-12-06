@@ -65,12 +65,17 @@ logout-success: "Sesja usunięta: następnym razem zalogujesz się hasłem."
 totp-off: Logowanie dwuetapowe jest na tym serwerze wyłączone.
 totp-already-enabled: Logowanie dwuetapowe jest już włączone.
 totp-not-enabled: Logowanie dwuetapowe nie jest włączone.
-totp-setup: "Dodaj ten klucz w aplikacji uwierzytelniającej: {0}"
-totp-setup-copy: "[kliknij, żeby skopiować link]"
-totp-confirm-prompt: "Potem potwierdź: {0}"
+totp-setup-title: Logowanie dwuetapowe
+totp-step-key: Dodaj ten klucz w aplikacji uwierzytelniającej
+totp-key: Klucz
+totp-link: Link konfiguracji
+totp-link-copy: kliknij, żeby skopiować
+totp-step-confirm: "Potwierdź: {0}"
 totp-not-pending: Zacznij od {0}
-totp-enabled: "Logowanie dwuetapowe włączone. Kody zapasowe, każdy działa raz:"
-totp-recovery-codes: "{0}"
+totp-enabled: Logowanie dwuetapowe włączone.
+totp-enabled-title: Logowanie dwuetapowe włączone
+totp-codes: "Kody zapasowe, każdy działa raz:"
+totp-codes-keep: "! Trzymaj je poza grą."
 totp-disabled: Logowanie dwuetapowe wyłączone.
 totp-wrong-code: Zły kod.
 

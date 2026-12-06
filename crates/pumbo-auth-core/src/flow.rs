@@ -17,7 +17,7 @@ use std::time::Duration;
 use pumbo_common::gate::Hold;
 use pumbo_common::id::{Uuid, ip_key_str, name_key};
 use pumbo_common::lang::Lang;
-use pumbo_common::rich::{Click, Line, Segment, Text};
+use pumbo_common::rich::{Click, Text};
 use pumbo_common::store::{Store, StoreError};
 use pumbo_common::style;
 use pumbo_common::text::{Args, Style};

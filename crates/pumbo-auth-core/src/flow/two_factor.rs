@@ -36,24 +36,7 @@ impl Auth {
                 if let Some(p) = self.players.get_mut(uuid) {
                     p.pending = Some(Pending::TotpSetup { secret: secret.clone(), until: now + PENDING_TOTP_MS });
                 }
-                let copy = Text::from(
-                    Line::new().with(
-                        Segment::new(self.lang.get("totp-setup-copy"), pumbo_common::text::Style::colored(style::WARN))
-                            .on_click(Click::Copy(url)),
-                    ),
-                );
-                vec![
-                    self.say(uuid, style::info(&self.lang, "totp-setup", &Args::new().arg(style::value(&secret)))),
-                    self.say(uuid, copy),
-                    self.say(
-                        uuid,
-                        style::info(
-                            &self.lang,
-                            "totp-confirm-prompt",
-                            &Args::new().arg(style::command("/2fa confirm <code>")),
-                        ),
-                    ),
-                ]
+                vec![Effect::Say(uuid.to_string(), crate::panels::totp_setup(&self.look, &self.lang, &secret, &url))]
             }
             "confirm" => {
                 let pending = self.players.get(uuid).and_then(|p| match &p.pending {
@@ -80,21 +63,12 @@ impl Auth {
                 if let Some(p) = self.players.get_mut(uuid) {
                     p.pending = None;
                 }
-                let mut fx = vec![
-                    Effect::Log(format!("{} turned on two-factor login", acc.name)),
-                    self.say(uuid, style::success(&self.lang, "totp-enabled", &Args::new())),
-                ];
-                if !codes.is_empty() {
-                    fx.push(self.say(
-                        uuid,
-                        style::info(
-                            &self.lang,
-                            "totp-recovery-codes",
-                            &Args::new().arg(style::value(codes.join("  "))),
-                        ),
-                    ));
-                }
-                fx
+                let shown = if codes.is_empty() {
+                    self.say(uuid, style::success(&self.lang, "totp-enabled", &Args::new()))
+                } else {
+                    Effect::Say(uuid.to_string(), crate::panels::recovery(&self.look, &self.lang, &codes))
+                };
+                vec![Effect::Log(format!("{} turned on two-factor login", acc.name)), shown]
             }
             "disable" => {
                 if acc.totp_secret.is_none() {
