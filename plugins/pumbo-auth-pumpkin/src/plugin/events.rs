@@ -33,8 +33,7 @@ impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
         let Some((entry, fx)) = result else {
             // Busy (a nested call): refusing is the safe answer for a login plugin.
             e.cancelled = true;
-            e.kick_message =
-                api::component(&pumbo_common::rich::Text::parse("&cPumboAuth is busy, please join again."));
+            e.kick_message = api::component(&state::busy().join);
             return e;
         };
         apply(&server, None, fx);
@@ -72,7 +71,7 @@ impl EventHandler<PlayerJoinEvent> for Join {
             (held, rt.auth.join(info, filter, now_ms()))
         });
         let Some((held, fx)) = result else {
-            api::kick(player, &pumbo_common::rich::Text::parse("&cPumboAuth is busy, please join again."));
+            api::kick(player, &state::busy().join);
             return e;
         };
         // Players held right now stay hidden from the newcomer too.

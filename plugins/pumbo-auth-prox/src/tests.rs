@@ -25,7 +25,7 @@ fn start(config: &str) -> PumboAuth {
     let _ = std::fs::create_dir_all(&dir);
     std::fs::write(dir.join("config.yml"), format!("{FAST}{config}")).unwrap();
     let d = dir.to_string_lossy().to_string();
-    let p = PumboAuth { state: RefCell::new(None), config_dir: d.clone(), data_dir: d };
+    let p = PumboAuth { config_dir: d.clone(), data_dir: d, ..PumboAuth::default() };
     p.start(Ok(Store::in_memory())).unwrap();
     p
 }

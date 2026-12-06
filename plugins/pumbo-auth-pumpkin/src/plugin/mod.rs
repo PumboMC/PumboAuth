@@ -66,6 +66,7 @@ fn reload(rt: &mut state::Rt) -> Text {
         api::warn(&format!("PumboAuth: config: {w}"));
     }
     rt.auth.reload(cfg.settings(), lang);
+    state::set_busy(pumbo_auth_core::look::Busy::new(&rt.auth.look, &rt.auth.lang));
     reloaded(&rt.auth, warnings.len())
 }
 
@@ -118,6 +119,7 @@ impl Plugin for PumboAuth {
             entities.insert(api::entity_id(&p), uuid.clone());
             auth.adopt(&uuid, &p.get_name(), &pumbo_common::id::strip_port(&p.get_ip()));
         }
+        state::set_busy(pumbo_auth_core::look::Busy::new(&auth.look, &auth.lang));
         state::install(state::Rt { dir, auth, entities });
 
         // A second registration of the same node (after a reload) is an error

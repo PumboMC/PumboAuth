@@ -53,7 +53,6 @@ const ADMIN: &str = "admin-";
 const SECRET_SUBS: &[&str] = &["forceregister", "forcechangepassword"];
 /// Player commands that only make sense before the login (virtual world only).
 const PROMPT_COMMANDS: &[&str] = &["login", "register"];
-const BUSY: &str = "&cPumboAuth is busy, please join again.";
 
 #[derive(Default)]
 struct Seen {
@@ -72,6 +71,8 @@ struct State {
 
 pub struct PumboAuth {
     state: RefCell<Option<State>>,
+    /// What to answer while the state is busy, from the message file.
+    busy: RefCell<pumbo_auth_core::look::Busy>,
     /// Read-only config folder (`plugins/pumbo-auth/`).
     pub config_dir: String,
     /// Data folder (`plugins/data/pumbo-auth/`), holds `auth.redb` and import files.
@@ -80,7 +81,12 @@ pub struct PumboAuth {
 
 impl Default for PumboAuth {
     fn default() -> Self {
-        PumboAuth { state: RefCell::new(None), config_dir: "/config".into(), data_dir: "/data".into() }
+        PumboAuth {
+            state: RefCell::new(None),
+            busy: RefCell::new(pumbo_auth_core::look::Busy::default()),
+            config_dir: "/config".into(),
+            data_dir: "/data".into(),
+        }
     }
 }
 
@@ -262,6 +268,7 @@ impl PumboAuth {
             log::warn(&format!("PumboAuth: /pumboauth help not registered: {e}"));
         }
         scheduler::every(TICK_MS);
+        *self.busy.borrow_mut() = pumbo_auth_core::look::Busy::new(&auth.look, &auth.lang);
         *self.state.borrow_mut() = Some(State { auth, players: HashMap::new(), by_uuid: HashMap::new() });
         log::info(&format!("PumboAuth {} loaded (gate \"auth\")", env!("CARGO_PKG_VERSION")));
         Ok(())
@@ -284,11 +291,15 @@ impl PumboAuth {
         for w in &warnings {
             log::warn(&format!("PumboAuth: config: {w}"));
         }
-        self.with(|s| {
+        let busy = self.with(|s| {
             s.auth.reload(cfg.settings(), lang);
             s.auth.others = others;
             s.auth.config_error = None;
+            pumbo_auth_core::look::Busy::new(&s.auth.look, &s.auth.lang)
         });
+        if let Some(busy) = busy {
+            *self.busy.borrow_mut() = busy;
+        }
         Ok(warnings.len())
     }
 
@@ -430,7 +441,7 @@ impl PumboAuth {
                     reply(player, &t);
                 }
             }
-            None => reply(player, &Rich::parse("&cPumboAuth is busy, please try again.")),
+            None => reply(player, &self.busy.borrow().reply(player.is_none())),
         }
     }
 
@@ -448,7 +459,7 @@ impl PumboAuth {
     fn player_command(&self, id: PlayerId, line: &str) {
         let known = self.with(|s| s.players.get(&id).map(|p| p.uuid.clone()));
         let Some(known) = known else {
-            reply(Some(id), &Rich::parse("&cPumboAuth is busy, please try again."));
+            reply(Some(id), &self.busy.borrow().reply(false));
             return;
         };
         let Some(uuid) = known else {
@@ -464,7 +475,7 @@ impl PumboAuth {
             if adopted.is_some() {
                 self.player_command(id, line);
             } else {
-                reply(Some(id), &Rich::parse("&cPumboAuth is busy, please try again."));
+                reply(Some(id), &self.busy.borrow().reply(false));
             }
             return;
         };
@@ -511,7 +522,7 @@ impl pumbo_sdk::Plugin for PumboAuth {
             Some(((Entry::Allow, _), Some(true))) => PreLoginReply::ForceOnline,
             Some(((Entry::Allow, _), Some(false))) => PreLoginReply::ForceOffline,
             Some(((Entry::Allow, _), None)) => PreLoginReply::Allow,
-            None => PreLoginReply::Deny(Text::Legacy(BUSY.into())),
+            None => PreLoginReply::Deny(text(&self.busy.borrow().join)),
         }
     }
 
@@ -532,7 +543,7 @@ impl pumbo_sdk::Plugin for PumboAuth {
             s.by_uuid.insert(uuid.clone(), p.id);
         });
         if ok.is_none() {
-            return GateReply::Deny(Text::Legacy(BUSY.into()));
+            return GateReply::Deny(text(&self.busy.borrow().join));
         }
         let fx = self.track(&uuid, |a| a.join(info, None, now_ms())).unwrap_or_default();
         let kick = fx.iter().find_map(|e| match e {
@@ -553,7 +564,7 @@ impl pumbo_sdk::Plugin for PumboAuth {
         if let Err(e) = enter(p.id) {
             log::warn(&format!("PumboAuth: {} cannot enter the virtual world: {e}", p.profile.name));
             self.forget(p.id);
-            return GateReply::Deny(Text::Legacy(BUSY.into()));
+            return GateReply::Deny(text(&self.busy.borrow().join));
         }
         self.apply(fx);
         GateReply::Hold
@@ -613,7 +624,8 @@ impl pumbo_sdk::Plugin for PumboAuth {
             return;
         }
         let Some(id) = e.player else {
-            log::info("PumboAuth: player commands are for players");
+            let only = self.with(|s| cmds::players_only(&s.auth));
+            reply(None, &only.unwrap_or_else(|| self.busy.borrow().reply(true)));
             return;
         };
         let mut line = e.name;

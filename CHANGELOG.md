@@ -11,6 +11,7 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 - A player logging in sees short lines that start with a dot in PumboAuth's colour (or the server's own `prefix`, empty by default); a command in a line is typed into the chat box with a click. Titles are in PumboAuth's colour.
 - Turning on two-factor login shows a panel with numbered steps; the key, the setup link and each recovery code copy themselves with a click.
 - `/pa stats` is a panel of eight fields with a dot for the database; the question before premium login is a panel whose confirm line types the command.
+- The "busy" texts come from the message files (`plugin-busy`, `plugin-busy-join`) on both hosts, and `/login` from the console answers the same on Pumpkin and on the proxy.
 
 ## [0.1.3-beta] - 2026-10-30
 

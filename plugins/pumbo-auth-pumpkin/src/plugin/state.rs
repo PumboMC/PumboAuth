@@ -19,9 +19,25 @@ pub struct Rt {
 
 thread_local! {
     static RT: RefCell<Option<Rt>> = const { RefCell::new(None) };
+    /// The busy texts from the message file, outside the state.
+    static BUSY: RefCell<Option<pumbo_auth_core::look::Busy>> = const { RefCell::new(None) };
     /// Countdown bars by UUID. Kept apart from the state: creating and showing
     /// them are host calls.
     static BARS: RefCell<HashMap<String, super::api::BossBar>> = RefCell::new(HashMap::new());
+}
+
+/// Keeps the busy texts of the current messages (at load and reload).
+pub fn set_busy(busy: pumbo_auth_core::look::Busy) {
+    BUSY.with(|c| {
+        if let Ok(mut b) = c.try_borrow_mut() {
+            *b = Some(busy);
+        }
+    });
+}
+
+/// The busy texts; the built-in ones before the files are read.
+pub fn busy() -> pumbo_auth_core::look::Busy {
+    BUSY.with(|c| c.try_borrow().ok().and_then(|b| b.clone())).unwrap_or_default()
 }
 
 pub fn install(rt: Rt) {

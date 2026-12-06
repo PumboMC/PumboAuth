@@ -32,10 +32,8 @@ pub struct PlayersOnly;
 
 impl CommandHandler for PlayersOnly {
     fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
-        let text = super::state::with(|rt| {
-            pumbo_common::style::error(&rt.auth.lang, "command-players-only", &pumbo_common::text::Args::new())
-        })
-        .unwrap_or_default();
+        let text = super::state::with(|rt| pumbo_auth_core::commands::players_only(&rt.auth))
+            .unwrap_or_else(|| super::state::busy().reply(true));
         api::reply(&sender, &text);
         Ok(1)
     }

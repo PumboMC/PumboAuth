@@ -127,7 +127,7 @@ pub fn admin(server: &Server, player: Option<&Player>, args: &[String]) -> Text 
             (rt.auth.look.reply(&rt.auth.lang, sender.console, t), Vec::new())
         }
     });
-    let Some((reply, fx)) = out else { return Text::parse("&cPumboAuth is busy, try again.") };
+    let Some((reply, fx)) = out else { return super::state::busy().reply(player.is_none()) };
     apply(server, player, fx);
     reply
 }

@@ -360,6 +360,13 @@ pub fn import(auth: &Auth, text: &str, now: u64) -> Text {
     }
 }
 
+/// What `/login` and the other player commands answer the console, the same
+/// on both hosts.
+pub fn players_only(auth: &Auth) -> Text {
+    let reply = style::error(&auth.lang, "command-players-only", &Args::new());
+    auth.look.reply(&auth.lang, true, reply)
+}
+
 /// `stats`: a panel of eight fields, the database with a dot of its state.
 fn stats(auth: &Auth) -> Text {
     let lang = &auth.lang;

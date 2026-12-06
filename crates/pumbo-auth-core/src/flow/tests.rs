@@ -447,6 +447,14 @@ fn messages_in_the_language_of_the_client() {
     assert!(a.set_locale(other, Some("pl_pl"), T0 + 20).is_empty());
 }
 
+/// `/login` from the console answers the same on Pumpkin and on the proxy
+/// (both call this), as plain console text.
+#[test]
+fn player_commands_answer_the_console() {
+    let a = auth();
+    assert_eq!(crate::commands::players_only(&a).plain(), "Only players can use this command.");
+}
+
 fn auth_on(store: pumbo_common::store::Result<Store>) -> Auth {
     let lang = Lang::load(&[COMMON, crate::LANG], "en", Some("prefix: \"A » \"\n")).0;
     Auth::new(settings(), lang, store)
