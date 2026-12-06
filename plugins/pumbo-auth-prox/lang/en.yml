@@ -1,2 +1,4 @@
 # PumboAuth on PumboProx (English).
-prefix: "&#f28c28PumboAuth &8» "
+# In front of messages to players; empty: an indent and a dot in the colour of
+# PumboAuth. Replies to commands always start with [PA].
+prefix: ""

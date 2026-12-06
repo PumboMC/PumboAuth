@@ -8,6 +8,7 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 
 - New chat look, the same as PumboPerms in PumboAuth's own colours: replies start with `[PA]`, and the help is one panel with the commands under `/pa`.
 - `<player>` instead of `<nick>` in usage lines and the help.
+- A player logging in sees short lines that start with a dot in PumboAuth's colour (or the server's own `prefix`, empty by default); a command in a line is typed into the chat box with a click. Titles are in PumboAuth's colour.
 
 ## [0.1.3-beta] - 2026-10-30
 

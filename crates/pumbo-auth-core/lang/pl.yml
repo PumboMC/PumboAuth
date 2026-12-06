@@ -1,8 +1,10 @@
 # Komunikaty PumboAuth (polski).
-# Odpowiedzi dostają prefiks i kolor tonu od wtyczki, więc są pisane bez nich;
-# &f...&r wyróżnia wartość. Kicki, tytuły i pasek odliczania są pokazywane tak,
-# jak są napisane (kody kolorów &). {0}, {1}, ... to argumenty, {nl} zaczyna
-# nową linię. Pusta wartość wyłącza komunikat.
+# Odpowiedzi dostają od wtyczki znacznik [PA] albo, u graczy, kropkę oraz kolor
+# tonu, więc są pisane bez nich; &f...&r wyróżnia wartość, a komenda w linii jest
+# klikalna. Kicki i pasek odliczania są pokazywane tak, jak są napisane (kody
+# kolorów &); tytuł bez koloru dostaje kolor PumboAuth, a podtytuł to komenda.
+# {0}, {1}, ... to argumenty, {nl} zaczyna nową linię. Pusta wartość wyłącza
+# komunikat.
 
 kick-db-error: "&cBaza logowania nie działa.{nl}&7Spróbuj później."
 kick-unavailable: "&cLogowanie jest teraz niedostępne.{nl}&7Spróbuj później."
@@ -24,22 +26,22 @@ reload-join-again: PumboAuth jest przeładowywany. Wejdź na serwer ponownie.
 
 auth-register-prompt: "Załóż konto: {0}"
 auth-login-prompt: "Zaloguj się: {0}"
-auth-register-title: "&6Witaj"
-auth-register-subtitle: "&7/register <hasło> <hasło>"
-auth-login-title: "&6Witaj ponownie"
-auth-login-subtitle: "&7/login <hasło>"
+auth-register-title: Witaj
+auth-register-subtitle: "/register <hasło> <hasło>"
+auth-login-title: Witaj ponownie
+auth-login-subtitle: "/login <hasło>"
 auth-bossbar: "&eCzas na zalogowanie: &f{0}"
 auth-login-success: Zalogowano.
 auth-register-success: Konto założone. Jesteś zalogowany.
 auth-session-login: Zalogowano sesją.
 auth-premium-login: Zalogowano kontem premium.
-auth-premium-hint: Ten nick ma konto z hasłem. Po zalogowaniu {0} przełączy je na logowanie premium.
+auth-premium-hint: "Najpierw się zaloguj, potem {0}"
 auth-wrong-password: "Złe hasło. Zostało prób: {0}."
 auth-wrong-password-free: Złe hasło.
-auth-not-registered: "Nie masz jeszcze konta. Załóż je: {0}"
+auth-not-registered: "Nie masz konta. Załóż je: {0}"
 auth-already-registered: "Masz już konto. Zaloguj się: {0}"
 auth-already-logged-in: Jesteś już zalogowany.
-auth-passwords-differ: "Hasła się różnią. Wpisz dwa razy to samo hasło: {0}"
+auth-passwords-differ: "Hasła się różnią. Wpisz to samo: {0}"
 auth-password-too-short: "Hasło jest za krótkie: co najmniej {0} znaki."
 auth-password-too-long: "Hasło jest za długie: najwyżej {0} znaków."
 auth-password-unsafe: To hasło jest zbyt popularne. Wybierz inne.
@@ -49,12 +51,12 @@ auth-cooldown: Poczekaj chwilę, zanim spróbujesz znowu.
 auth-blocked: "Najpierw się zaloguj: {0}"
 auth-blocked-register: "Najpierw załóż konto: {0}"
 auth-premium-no-password: To konto loguje się przez premium i nie ma hasła.
-auth-totp-prompt: "Hasło przyjęte. Teraz wpisz kod z aplikacji: {0}"
-auth-totp-title: "&6Logowanie dwuetapowe"
-auth-totp-subtitle: "&7/2fa <kod>"
+auth-totp-prompt: "Teraz kod z aplikacji: {0}"
+auth-totp-title: Logowanie dwuetapowe
+auth-totp-subtitle: "/2fa <kod>"
 auth-totp-wrong: "Zły kod. Zostało prób: {0}."
 auth-totp-wrong-free: Zły kod.
-auth-totp-needed: "Masz włączone logowanie dwuetapowe: dopisz kod: {0}"
+auth-totp-needed: "Dopisz kod: {0}"
 auth-error: Coś poszło nie tak, spróbuj jeszcze raz.
 
 changepassword-success: Hasło zmienione.
@@ -75,7 +77,7 @@ totp-wrong-code: Zły kod.
 premium-not-verified: Najpierw wejdź kontem premium (oficjalnym launcherem), potem znowu użyj /premium.
 premium-already: To konto już loguje się przez premium.
 premium-warning: Potem wejdziesz tylko tym kontem premium, a hasło zostanie usunięte. Wpisz {0} w ciągu 30 sekund.
-premium-enabled: Logowanie premium włączone. Następnym razem zalogujesz się automatycznie.
+premium-enabled: Logowanie premium włączone, bez hasła następnym razem.
 premium-not-pending: Zacznij od {0}
 
 help-section: Admin

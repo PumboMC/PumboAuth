@@ -314,7 +314,7 @@ fn answer(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, now
                     if let Err(e) = store.replace_account(&acc.name, &acc) {
                         return db_error(auth, e);
                     }
-                    let cmd = style::command(format!("{LABEL} forcechangepassword {nick} <password>"));
+                    let cmd = style::command(format!("{} forcechangepassword {nick} <password>", auth.look.root));
                     ok(auth, key, &Args::new().arg(v).arg(cmd))
                 }
                 Action::Unblock => {

@@ -61,11 +61,7 @@ impl Auth {
                     _ => None,
                 });
                 let Some(secret) = pending else {
-                    return vec![self.err(
-                        uuid,
-                        "totp-not-pending",
-                        &Args::new().arg(style::command("/2fa enable <password>")),
-                    )];
+                    return vec![self.tell(uuid, style::Tone::Error, "totp-not-pending", "/2fa enable <password>")];
                 };
                 let Some(code) = code_of(args.get(1..).unwrap_or_default()) else {
                     return vec![self.usage(uuid, "/2fa confirm <code>")];

@@ -81,11 +81,7 @@ impl Auth {
                 .get(uuid)
                 .is_some_and(|p| matches!(p.pending, Some(Pending::Premium { until }) if until > now));
             if !pending {
-                return vec![self.err(
-                    uuid,
-                    "premium-not-pending",
-                    &Args::new().arg(style::command("/premium <password>")),
-                )];
+                return vec![self.tell(uuid, style::Tone::Error, "premium-not-pending", "/premium <password>")];
             }
             acc.premium = true;
             acc.premium_uuid = Some(uuid.to_string());

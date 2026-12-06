@@ -20,7 +20,7 @@ use pumbo_common::lang::Lang;
 use pumbo_common::rich::{Click, Line, Segment, Text};
 use pumbo_common::store::{Store, StoreError};
 use pumbo_common::style;
-use pumbo_common::text::Args;
+use pumbo_common::text::{Args, Style};
 
 use crate::config::AuthSettings;
 use crate::hashing::{self, Verify};
@@ -345,16 +345,42 @@ impl Auth {
         Text::parse(&self.lang.format(key, args))
     }
 
+    /// A message to the player as a player: a dot in front, or the server's
+    /// own prefix ([`pumbo_common::ui::Ui::player`]).
     fn say(&self, uuid: &str, t: Text) -> Effect {
-        Effect::Say(uuid.to_string(), t)
+        Effect::Say(uuid.to_string(), self.look.ui.player(&self.lang, t))
     }
 
     fn err(&self, uuid: &str, key: &str, args: &Args) -> Effect {
         self.say(uuid, style::error(&self.lang, key, args))
     }
 
+    /// A message with a command in it: the command in the colours of the help,
+    /// and a click anywhere on the line types it.
+    fn tell(&self, uuid: &str, tone: style::Tone, key: &str, line: impl AsRef<str>) -> Effect {
+        let line = line.as_ref();
+        let shown = format!("{}&r", style::syntax(line, self.look.ui.palette.light).legacy());
+        let text = style::message(&self.lang, tone, key, &Args::new().arg(shown));
+        let hover = Text::parse_with(&self.lang.get("command-usage-hover"), Style::colored(style::INFO));
+        let click = Click::Suggest(style::suggestion(line));
+        let lines = text.lines.into_iter().map(|l| l.on_click(click.clone()).on_hover(hover.clone())).collect();
+        self.say(uuid, Text { lines })
+    }
+
     fn usage(&self, uuid: &str, line: &str) -> Effect {
-        self.say(uuid, style::usage(&self.lang, style::accent::AUTH, line))
+        self.say(uuid, style::usage(&self.lang, self.look.ui.palette.light, line))
+    }
+
+    /// A title in the colour of the plugin, its subtitle a command (`/login
+    /// <password>`) in the colours of the help.
+    fn title(&self, uuid: &str, title: &str, subtitle: &str, stay_ticks: i32) -> Effect {
+        let light = self.look.ui.palette.light;
+        Effect::Title {
+            uuid: uuid.to_string(),
+            title: Text::parse_with(&self.lang.get(title), Style::colored(light)),
+            subtitle: Text::from(style::syntax(&pumbo_common::text::strip(&self.lang.get(subtitle)), light)),
+            stay_ticks,
+        }
     }
 
     fn register_line(&self) -> &'static str {
@@ -383,15 +409,7 @@ impl Auth {
             Step::Totp => ("auth-totp-prompt", "/2fa <code>", "auth-totp-title", "auth-totp-subtitle"),
         };
         let stay = i32::try_from(self.cfg.auth.timeout_seconds.saturating_mul(20)).unwrap_or(1200);
-        let mut fx = vec![
-            self.say(uuid, style::info(&self.lang, msg, &Args::new().arg(style::command(line)))),
-            Effect::Title {
-                uuid: uuid.to_string(),
-                title: self.text(title),
-                subtitle: self.text(subtitle),
-                stay_ticks: stay,
-            },
-        ];
+        let mut fx = vec![self.tell(uuid, style::Tone::Info, msg, line), self.title(uuid, title, subtitle, stay)];
         fx.extend(self.bossbar(uuid, now));
         fx
     }
@@ -527,11 +545,9 @@ impl Auth {
 
     fn blocked(&self, uuid: &str, step: Step) -> Effect {
         match step {
-            Step::Register => {
-                self.err(uuid, "auth-blocked-register", &Args::new().arg(style::command(self.register_line())))
-            }
-            Step::Login => self.err(uuid, "auth-blocked", &Args::new().arg(style::command("/login <password>"))),
-            Step::Totp => self.err(uuid, "auth-totp-prompt", &Args::new().arg(style::command("/2fa <code>"))),
+            Step::Register => self.tell(uuid, style::Tone::Error, "auth-blocked-register", self.register_line()),
+            Step::Login => self.tell(uuid, style::Tone::Error, "auth-blocked", "/login <password>"),
+            Step::Totp => self.tell(uuid, style::Tone::Error, "auth-totp-prompt", "/2fa <code>"),
         }
     }
 
@@ -575,12 +591,12 @@ impl Auth {
         match (step, cmd) {
             (Step::Register, "register") => self.register(uuid, args, now),
             (Step::Register, "login") => {
-                vec![self.err(uuid, "auth-not-registered", &Args::new().arg(style::command(self.register_line())))]
+                vec![self.tell(uuid, style::Tone::Error, "auth-not-registered", self.register_line())]
             }
             (Step::Login, "login") => self.login(uuid, args, now),
             (Step::Login, "changepassword") => self.change_password(uuid, args, now, true),
             (Step::Login, "register") => {
-                vec![self.err(uuid, "auth-already-registered", &Args::new().arg(style::command("/login <password>")))]
+                vec![self.tell(uuid, style::Tone::Error, "auth-already-registered", "/login <password>")]
             }
             (Step::Totp, "2fa") => match code_of(args) {
                 Some(code) => self.finish_totp(uuid, &code, now),

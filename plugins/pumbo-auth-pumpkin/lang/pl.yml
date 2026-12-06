@@ -1,2 +1,4 @@
 # PumboAuth na Pumpkinie (polski).
-prefix: "&#f28c28PumboAuth &8» "
+# Przed komunikatami do graczy; pusty: wcięcie i kropka w kolorze PumboAuth.
+# Odpowiedzi na komendy zawsze zaczynają się od [PA].
+prefix: ""

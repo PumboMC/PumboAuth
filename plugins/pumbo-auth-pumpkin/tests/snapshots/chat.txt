@@ -35,7 +35,7 @@ PumboAuth on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_WRI
 {"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with premium from now on."}],"text":""}
 
 == S2 admin: /pumboauth forceoffline Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with a password from now on. Set one:"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"#ffc27a","text":"/pumboauth forcechangepassword Steve <password>"}],"text":""}
+{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with a password from now on. Set one: "},{"color":"#ffc27a","text":"/pa"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"#ffc27a","text":"forcechangepassword Steve <password>"}],"text":""}
 
 == S2 admin: /pumboauth reset2fa Steve
 {"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"green","text":"Two-factor login of "},{"color":"white","text":"Steve"},{"color":"green","text":" is off."}],"text":""}
@@ -79,81 +79,81 @@ PumboAuth on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_WRI
   Database: ok
 
 == A2 player (en): join without an account
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Create an account: "},{"color":"#ffc27a","text":"/register <password> <password>"}],"text":""}
-title: {"extra":[{"color":"gold","text":"Welcome"}],"text":""}
-subtitle: {"extra":[{"color":"gray","text":"/register <password> <password>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/register "},"extra":[{"color":"gray","text":"Create an account: "},{"color":"#7cc0ff","text":"/register "},{"color":"white","text":"<password> <password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+title: {"extra":[{"color":"#7cc0ff","text":"Welcome"}],"text":""}
+subtitle: {"extra":[{"color":"#7cc0ff","text":"/register "},{"color":"white","text":"<password> <password>"}],"text":""}
 bossbar: {"extra":[{"color":"yellow","text":"Time left to log in: "},{"color":"white","text":"1 minute"}],"text":""}
 
 == A2 player (en): /register hunter22 hunter22
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Account created. You are logged in."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Account created. You are logged in."}],"text":""}
 title: {"text":""}
 subtitle: {"text":""}
 
 == A3 player (en): join with an account
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Log in: "},{"color":"#ffc27a","text":"/login <password>"}],"text":""}
-title: {"extra":[{"color":"gold","text":"Welcome back"}],"text":""}
-subtitle: {"extra":[{"color":"gray","text":"/login <password>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/login "},"extra":[{"color":"gray","text":"Log in: "},{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+title: {"extra":[{"color":"#7cc0ff","text":"Welcome back"}],"text":""}
+subtitle: {"extra":[{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"text":""}
 bossbar: {"extra":[{"color":"yellow","text":"Time left to log in: "},{"color":"white","text":"1 minute"}],"text":""}
 
 == A2 player (en): /login wrong
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Wrong password. Attempts left: "},{"color":"white","text":"2"},{"color":"red","text":"."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"red","text":"Wrong password. Attempts left: "},{"color":"white","text":"2"},{"color":"red","text":"."}],"text":""}
 
 == A2 player (en): /login hunter22
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Logged in."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Logged in."}],"text":""}
 title: {"text":""}
 subtitle: {"text":""}
 
 == A2 player (pl): join without an account
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Załóż konto: "},{"color":"#ffc27a","text":"/register <password> <password>"}],"text":""}
-title: {"extra":[{"color":"gold","text":"Witaj"}],"text":""}
-subtitle: {"extra":[{"color":"gray","text":"/register <hasło> <hasło>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/register "},"extra":[{"color":"gray","text":"Załóż konto: "},{"color":"#7cc0ff","text":"/register "},{"color":"white","text":"<password> <password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby wpisać komendę"}],"text":""}},"text":""}],"text":""}
+title: {"extra":[{"color":"#7cc0ff","text":"Witaj"}],"text":""}
+subtitle: {"extra":[{"color":"#7cc0ff","text":"/register "},{"color":"white","text":"<hasło> <hasło>"}],"text":""}
 bossbar: {"extra":[{"color":"yellow","text":"Czas na zalogowanie: "},{"color":"white","text":"1 minuta"}],"text":""}
 
 == A2 player (pl): /register hunter22 hunter22
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Konto założone. Jesteś zalogowany."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Konto założone. Jesteś zalogowany."}],"text":""}
 title: {"text":""}
 subtitle: {"text":""}
 
 == A3 player (pl): join with an account
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Zaloguj się: "},{"color":"#ffc27a","text":"/login <password>"}],"text":""}
-title: {"extra":[{"color":"gold","text":"Witaj ponownie"}],"text":""}
-subtitle: {"extra":[{"color":"gray","text":"/login <hasło>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/login "},"extra":[{"color":"gray","text":"Zaloguj się: "},{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Kliknij, żeby wpisać komendę"}],"text":""}},"text":""}],"text":""}
+title: {"extra":[{"color":"#7cc0ff","text":"Witaj ponownie"}],"text":""}
+subtitle: {"extra":[{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<hasło>"}],"text":""}
 bossbar: {"extra":[{"color":"yellow","text":"Czas na zalogowanie: "},{"color":"white","text":"1 minuta"}],"text":""}
 
 == A2 player (pl): /login wrong
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Złe hasło. Zostało prób: "},{"color":"white","text":"2"},{"color":"red","text":"."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"red","text":"Złe hasło. Zostało prób: "},{"color":"white","text":"2"},{"color":"red","text":"."}],"text":""}
 
 == A2 player (pl): /login hunter22
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Zalogowano."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Zalogowano."}],"text":""}
 title: {"text":""}
 subtitle: {"text":""}
 
 == A4 player: /2fa enable hunter22
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Add this key to your authenticator app: "},{"color":"white","text":"JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"}],"text":""}
-{"extra":[{"click_event":{"action":"copy_to_clipboard","value":"otpauth://totp/Minecraft:Steve?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Minecraft&digits=6&period=30"},"color":"yellow","text":"[click to copy the setup link]"}],"text":""}
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Then confirm with "},{"color":"#ffc27a","text":"/2fa confirm <code>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"gray","text":"Add this key to your authenticator app:"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"white","text":"JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"copy_to_clipboard","value":"otpauth://totp/Minecraft:Steve?secret=JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP&issuer=Minecraft&digits=6&period=30"},"color":"yellow","text":"[click to copy the setup link]"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"gray","text":"Then confirm with "},{"color":"#ffc27a","text":"/2fa confirm <code>"}],"text":""}
 
 == A5 player: /2fa confirm <code>
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Two-factor login is on. Recovery codes, each works once:"}],"text":""}
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"white","text":"4k7q-m2xd  9tbn-h3lp  w6rc-8yfa  a2b3-c4d5  e6f7-g8h9  j2k3-m4n5  p6q7-r8s9  t2u3-v4w5"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Two-factor login is on. Recovery codes, each works once:"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"4k7q-m2xd  9tbn-h3lp  w6rc-8yfa  a2b3-c4d5"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"white","text":"e6f7-g8h9  j2k3-m4n5  p6q7-r8s9  t2u3-v4w5"}],"text":""}
 
 == A6 player: premium join with a password account
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"This nickname has an account with a password. After you log in, "},{"color":"#ffc27a","text":"/premium <password>"},{"color":"gray","text":" switches it to premium login."}],"text":""}
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Log in: "},{"color":"#ffc27a","text":"/login <password>"}],"text":""}
-title: {"extra":[{"color":"gold","text":"Welcome back"}],"text":""}
-subtitle: {"extra":[{"color":"gray","text":"/login <password>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/premium "},"extra":[{"color":"gray","text":"Log in first, then "},{"color":"#7cc0ff","text":"/premium "},{"color":"white","text":"<password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/login "},"extra":[{"color":"gray","text":"Log in: "},{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+title: {"extra":[{"color":"#7cc0ff","text":"Welcome back"}],"text":""}
+subtitle: {"extra":[{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"text":""}
 bossbar: {"extra":[{"color":"yellow","text":"Time left to log in: "},{"color":"white","text":"1 minute"}],"text":""}
 
 == A6 player: /premium hunter22
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"yellow","text":"After this you can only join with this premium account, and the password is removed. Type "},{"color":"#ffc27a","text":"/premium confirm"},{"color":"yellow","text":" within 30 seconds."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"yellow","text":"After this you can only join with this premium account,"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"yellow","text":"and the password is removed. Type "},{"color":"#ffc27a","text":"/premium confirm"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"yellow","text":"within 30 seconds."}],"text":""}
 
 == A6 player: /premium confirm
-{"extra":[{"color":"#f28c28","text":"PumboAuth "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Premium login is on. Next time you are logged in automatically."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Premium login is on, no password next time."}],"text":""}
 
 == S4 player: join, wrong password, login with prefix: SkyBlock
-{"extra":[{"color":"#7cc0ff","text":"SkyBlock "},{"color":"dark_gray","text":"» "},{"color":"gray","text":"Log in: "},{"color":"#ffc27a","text":"/login <password>"}],"text":""}
-title: {"extra":[{"color":"gold","text":"Welcome back"}],"text":""}
-subtitle: {"extra":[{"color":"gray","text":"/login <password>"}],"text":""}
+{"extra":[{"color":"#7cc0ff","text":"SkyBlock "},{"color":"dark_gray","text":"» "},{"click_event":{"action":"suggest_command","command":"/login "},"extra":[{"color":"gray","text":"Log in: "},{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+title: {"extra":[{"color":"#7cc0ff","text":"Welcome back"}],"text":""}
+subtitle: {"extra":[{"color":"#7cc0ff","text":"/login "},{"color":"white","text":"<password>"}],"text":""}
 bossbar: {"extra":[{"color":"yellow","text":"Time left to log in: "},{"color":"white","text":"1 minute"}],"text":""}
 {"extra":[{"color":"#7cc0ff","text":"SkyBlock "},{"color":"dark_gray","text":"» "},{"color":"red","text":"Wrong password. Attempts left: "},{"color":"white","text":"2"},{"color":"red","text":"."}],"text":""}
 {"extra":[{"color":"#7cc0ff","text":"SkyBlock "},{"color":"dark_gray","text":"» "},{"color":"green","text":"Logged in."}],"text":""}

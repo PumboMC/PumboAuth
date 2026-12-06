@@ -159,8 +159,7 @@ impl Auth {
                 }
                 Ok(PremiumJoin::Password(acc)) => {
                     let acc = *acc;
-                    let hint = Args::new().arg(style::command("/premium <password>"));
-                    fx.push(self.say(&uuid, style::info(&self.lang, "auth-premium-hint", &hint)));
+                    fx.push(self.tell(&uuid, style::Tone::Info, "auth-premium-hint", "/premium <password>"));
                     Some(acc)
                 }
                 Ok(PremiumJoin::Conflict) => return self.refuse(uuid, p, "kick-account-conflict", now),

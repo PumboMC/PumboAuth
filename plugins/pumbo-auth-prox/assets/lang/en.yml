@@ -44,10 +44,12 @@ number-separator: ","
 
 # --- auth ---
 # PumboAuth messages (English).
-# Replies get the plugin prefix and the colour of their tone from the plugin, so
-# they are written without either; &f...&r highlights a value. Kicks, titles and
-# the countdown bar are shown as written (& colour codes). {0}, {1}, ... are
-# arguments, {nl} starts a new line. An empty value disables a message.
+# Replies get the [PA] tag or, for players, a dot, and the colour of their tone
+# from the plugin, so they are written without either; &f...&r highlights a
+# value, and a command in a line is clickable. Kicks and the countdown bar are
+# shown as written (& colour codes); a title without a colour gets the colour of
+# PumboAuth, its subtitle is a command. {0}, {1}, ... are arguments, {nl} starts
+# a new line. An empty value disables a message.
 
 kick-db-error: "&cThe login database is not available.{nl}&7Please try again later."
 kick-unavailable: "&cLogging in is not available right now.{nl}&7Please try again later."
@@ -69,22 +71,22 @@ reload-join-again: PumboAuth is being reloaded. Please join the server again.
 
 auth-register-prompt: "Create an account: {0}"
 auth-login-prompt: "Log in: {0}"
-auth-register-title: "&6Welcome"
-auth-register-subtitle: "&7/register <password> <password>"
-auth-login-title: "&6Welcome back"
-auth-login-subtitle: "&7/login <password>"
+auth-register-title: Welcome
+auth-register-subtitle: "/register <password> <password>"
+auth-login-title: Welcome back
+auth-login-subtitle: "/login <password>"
 auth-bossbar: "&eTime left to log in: &f{0}"
 auth-login-success: Logged in.
 auth-register-success: Account created. You are logged in.
 auth-session-login: Logged in by your session.
 auth-premium-login: Logged in with your premium account.
-auth-premium-hint: This nickname has an account with a password. After you log in, {0} switches it to premium login.
+auth-premium-hint: "Log in first, then {0}"
 auth-wrong-password: "Wrong password. Attempts left: {0}."
 auth-wrong-password-free: Wrong password.
-auth-not-registered: "You have no account yet. Create one: {0}"
+auth-not-registered: "No account yet. Create one: {0}"
 auth-already-registered: "You already have an account. Log in: {0}"
 auth-already-logged-in: You are already logged in.
-auth-passwords-differ: "The two passwords are different. Type the same password twice: {0}"
+auth-passwords-differ: "The passwords differ. Type one twice: {0}"
 auth-password-too-short: "The password is too short: at least {0} characters."
 auth-password-too-long: "The password is too long: at most {0} characters."
 auth-password-unsafe: This password is too common. Pick another one.
@@ -94,12 +96,12 @@ auth-cooldown: Wait a moment before you try again.
 auth-blocked: "Log in first: {0}"
 auth-blocked-register: "Create an account first: {0}"
 auth-premium-no-password: This account logs in with premium and has no password.
-auth-totp-prompt: "Password accepted. Now enter the code from your authenticator app: {0}"
-auth-totp-title: "&6Two-factor login"
-auth-totp-subtitle: "&7/2fa <code>"
+auth-totp-prompt: "Now the code from your app: {0}"
+auth-totp-title: Two-factor login
+auth-totp-subtitle: "/2fa <code>"
 auth-totp-wrong: "Wrong code. Attempts left: {0}."
 auth-totp-wrong-free: Wrong code.
-auth-totp-needed: "Two-factor login is on: add the code: {0}"
+auth-totp-needed: "Add the code: {0}"
 auth-error: Something went wrong, please try again.
 
 changepassword-success: Password changed.
@@ -120,7 +122,7 @@ totp-wrong-code: Wrong code.
 premium-not-verified: Join with your premium (official) account first, then run /premium again.
 premium-already: This account already logs in with premium.
 premium-warning: After this you can only join with this premium account, and the password is removed. Type {0} within 30 seconds.
-premium-enabled: Premium login is on. Next time you are logged in automatically.
+premium-enabled: Premium login is on, no password next time.
 premium-not-pending: Start with {0}
 
 help-section: Admin
@@ -172,5 +174,7 @@ reloaded-warnings: Reloaded with {0} warnings, see the server log.
 
 # --- auth-prox ---
 # PumboAuth on PumboProx (English).
-prefix: "&#f28c28PumboAuth &8» "
+# In front of messages to players; empty: an indent and a dot in the colour of
+# PumboAuth. Replies to commands always start with [PA].
+prefix: ""
 

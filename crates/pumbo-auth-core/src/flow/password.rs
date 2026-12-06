@@ -59,9 +59,7 @@ impl Auth {
         };
         match store.account(&name) {
             Ok(Some(a)) => Ok(a),
-            Ok(None) => {
-                Err(vec![self.err(uuid, "auth-not-registered", &Args::new().arg(style::command(self.register_line())))])
-            }
+            Ok(None) => Err(vec![self.tell(uuid, style::Tone::Error, "auth-not-registered", self.register_line())]),
             Err(e) => Err(vec![
                 Effect::Log(format!("cannot read the account {name}: {e}")),
                 self.err(uuid, "auth-error", &Args::new()),
@@ -177,15 +175,9 @@ impl Auth {
                     if let Some(State::Prompt { step, .. }) = self.players.get_mut(uuid).map(|p| &mut p.state) {
                         *step = Step::Totp;
                     }
-                    let a = Args::new().arg(style::command("/2fa <code>"));
                     return vec![
-                        self.say(uuid, style::info(&self.lang, "auth-totp-prompt", &a)),
-                        Effect::Title {
-                            uuid: uuid.to_string(),
-                            title: self.text("auth-totp-title"),
-                            subtitle: self.text("auth-totp-subtitle"),
-                            stay_ticks: 600,
-                        },
+                        self.tell(uuid, style::Tone::Info, "auth-totp-prompt", "/2fa <code>"),
+                        self.title(uuid, "auth-totp-title", "auth-totp-subtitle", 600),
                     ];
                 }
                 self.logged_in(uuid, "auth-login-success", now, true)
@@ -243,7 +235,7 @@ impl Auth {
             match confirm {
                 None => return vec![self.usage(uuid, line)],
                 Some(c) if c != password => {
-                    return vec![self.err(uuid, "auth-passwords-differ", &Args::new().arg(style::command(line)))];
+                    return vec![self.tell(uuid, style::Tone::Error, "auth-passwords-differ", line)];
                 }
                 Some(_) => {}
             }
@@ -264,11 +256,7 @@ impl Auth {
                 if let Some(State::Prompt { step, .. }) = self.players.get_mut(uuid).map(|p| &mut p.state) {
                     *step = Step::Login;
                 }
-                return vec![self.err(
-                    uuid,
-                    "auth-already-registered",
-                    &Args::new().arg(style::command("/login <password>")),
-                )];
+                return vec![self.tell(uuid, style::Tone::Error, "auth-already-registered", "/login <password>")];
             }
             Err(_) => return vec![Effect::Kick(uuid.to_string(), self.text("kick-db-error"))],
         }
@@ -334,11 +322,7 @@ impl Auth {
         if two_factor {
             // Changing the password does not skip the second factor.
             let Some(code) = code_of(args.get(2..).unwrap_or_default()) else {
-                return vec![self.err(
-                    uuid,
-                    "auth-totp-needed",
-                    &Args::new().arg(style::command(format!("{line} <code>"))),
-                )];
+                return vec![self.tell(uuid, style::Tone::Error, "auth-totp-needed", format!("{line} <code>"))];
             };
             if !self.code_ok(uuid, &mut acc, &code, now) {
                 return self.wrong(uuid, now, "auth-totp-wrong");

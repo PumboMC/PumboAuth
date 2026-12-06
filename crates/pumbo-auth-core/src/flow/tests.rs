@@ -74,8 +74,8 @@ fn new_player_registers() {
     assert!(a.moved(U, 1.9, 64.0, 1.5).is_empty());
     assert_eq!(a.moved(U, 3.5, 64.0, 1.5), vec![Effect::Teleport(U.into(), (1.5, 64.0, 1.5))]);
     assert!(said(&cmd(&mut a, "register hunter22", T0 + 1000))[0].contains("Usage: /register <password> <password>"));
-    assert!(said(&cmd(&mut a, "register hunter22 hunter23", T0 + 2000))[0].contains("passwords are different"));
-    assert!(said(&cmd(&mut a, "login hunter22", T0 + 3000))[0].contains("no account yet"));
+    assert!(said(&cmd(&mut a, "register hunter22 hunter23", T0 + 2000))[0].contains("passwords differ"));
+    assert!(said(&cmd(&mut a, "login hunter22", T0 + 3000))[0].contains("No account yet"));
     assert!(said(&cmd(&mut a, "register abc abc", T0 + 4000))[0].contains("too short"));
     let fx = cmd(&mut a, "register hunter22 hunter22", T0 + 5000);
     assert!(said(&fx).iter().any(|s| s.contains("Account created. You are logged in.")));
@@ -237,7 +237,7 @@ fn premium_with_a_password_account_logs_in_with_the_password() {
     a.leave(U);
     let fx = a.join(info("Steve", P, true), None, T0 + 10_000);
     assert!(has(&fx, |e| matches!(e, Effect::Hold(_))));
-    assert!(said(&fx).iter().any(|s| s.contains("switches it to premium login")));
+    assert!(said(&fx).iter().any(|s| s.contains("Log in first, then /premium <password>")));
     let fx = a.command(P, "login hunter22", T0 + 11_000).1;
     assert!(finished(&fx));
     // /premium <password>, then /premium confirm
@@ -314,7 +314,7 @@ fn two_factor() {
     j.ip = "9.9.9.9".into();
     a.join(j.clone(), None, t + 70_000);
     let fx = cmd(&mut a, "login hunter22", t + 71_000);
-    assert!(said(&fx)[0].contains("Now enter the code"));
+    assert!(said(&fx)[0].contains("Now the code from your app"));
     assert!(!finished(&fx));
     assert!(a.is_held(U));
     let fx = cmd(&mut a, &format!("2fa {}", code_for(&key, t + 91_000)), t + 91_000);
@@ -579,7 +579,7 @@ fn two_factor_stays_when_the_server_turns_it_off() {
     j.ip = "9.9.9.9".into();
     a.join(j, None, T0 + 10_000);
     let fx = cmd(&mut a, "login hunter22", T0 + 11_000);
-    assert!(!finished(&fx) && said(&fx)[0].contains("Now enter the code"), "{fx:?}");
+    assert!(!finished(&fx) && said(&fx)[0].contains("Now the code"), "{fx:?}");
     let fx = cmd(&mut a, &format!("2fa {}", code_for(&secret, T0 + 12_000)), T0 + 12_000);
     assert!(finished(&fx));
     // off on the server: no new setup, but the player can turn theirs off

@@ -179,7 +179,7 @@ mod tests {
         let (default, others, w) = load_langs(&d, &cfg);
         assert!(w.is_empty(), "{w:?}");
         assert_eq!((default.code(), others.len()), ("en", 1));
-        assert!(default.get("prefix").contains("PumboAuth"));
+        assert!(default.get("prefix").is_empty(), "messages to players start with a dot");
         let _ = std::fs::remove_dir(&dir);
     }
 

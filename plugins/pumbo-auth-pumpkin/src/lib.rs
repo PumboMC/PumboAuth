@@ -71,7 +71,7 @@ mod tests {
         for code in ["en", "pl"] {
             let (l, w) = Lang::load(&BUNDLES, code, None);
             assert!(w.is_empty(), "{w:?}");
-            assert!(l.get("prefix").contains("PumboAuth"));
+            assert!(l.get("prefix").is_empty(), "messages to players start with a dot");
         }
     }
 
