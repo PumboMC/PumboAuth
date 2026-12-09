@@ -7,7 +7,7 @@ use argon2::password_hash::{PasswordHasher, PasswordVerifier};
 use argon2::{Algorithm, Argon2, Params, Version};
 use sha2::{Digest, Sha256, Sha512};
 
-use pumbo_common::random::random_bytes;
+use pumbo_common::random::secure_random_bytes;
 use pumbo_common::util::{ct_eq, hex};
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
@@ -117,7 +117,7 @@ pub fn hash(password: &str, settings: Argon2Settings) -> Result<String, String> 
         return Err("password too long".into());
     }
     let mut salt_bytes = [0u8; 16];
-    random_bytes(&mut salt_bytes);
+    secure_random_bytes(&mut salt_bytes)?;
     argon2(settings)?
         .hash_password_with_salt(password.as_bytes(), &salt_bytes)
         .map(|h| h.to_string())

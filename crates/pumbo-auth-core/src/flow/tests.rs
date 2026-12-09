@@ -589,7 +589,7 @@ fn the_language_of_the_client_keeps_the_time_and_attempts() {
 fn two_factor_stays_when_the_server_turns_it_off() {
     let mut a = auth();
     register(&mut a);
-    let secret = totp::base32_encode(&totp::new_secret());
+    let secret = totp::base32_encode(&totp::new_secret().unwrap());
     let store = a.accounts().unwrap();
     let mut acc = store.account("Steve").unwrap().unwrap();
     acc.totp_secret = Some(secret.clone());

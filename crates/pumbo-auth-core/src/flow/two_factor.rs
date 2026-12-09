@@ -31,7 +31,9 @@ impl Auth {
                     Ok(false) => return self.wrong(uuid, now, "auth-wrong-password"),
                     Ok(true) => {}
                 }
-                let secret = totp::base32_encode(&totp::new_secret());
+                let Some(secret) = totp::new_secret().map(|s| totp::base32_encode(&s)) else {
+                    return vec![self.err(uuid, "auth-error", &Args::new())];
+                };
                 let url = totp::otpauth_url(&self.cfg.two_factor.issuer, &acc.name, &secret);
                 if let Some(p) = self.players.get_mut(uuid) {
                     p.pending = Some(Pending::TotpSetup { secret: secret.clone(), until: now + PENDING_TOTP_MS });
@@ -53,7 +55,9 @@ impl Auth {
                 let Some(step) = totp::verify(&raw, &code, now / 1000, None) else {
                     return vec![self.err(uuid, "totp-wrong-code", &Args::new())];
                 };
-                let codes = totp::recovery_codes(self.cfg.two_factor.recovery_codes);
+                let Some(codes) = totp::recovery_codes(self.cfg.two_factor.recovery_codes) else {
+                    return vec![self.err(uuid, "auth-error", &Args::new())];
+                };
                 acc.totp_secret = Some(secret);
                 acc.totp_last_step = Some(step);
                 acc.recovery = codes.iter().map(|c| totp::hash_recovery(c)).collect();

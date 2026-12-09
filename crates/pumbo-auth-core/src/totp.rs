@@ -88,11 +88,11 @@ pub fn verify(secret: &[u8], code: &str, unix_seconds: u64, last_used_step: Opti
     None
 }
 
-/// New random 160-bit secret.
-pub fn new_secret() -> Vec<u8> {
+/// New random 160-bit secret; `None` when the system gives no randomness.
+pub fn new_secret() -> Option<Vec<u8>> {
     let mut b = vec![0u8; 20];
-    pumbo_common::random::random_bytes(&mut b);
-    b
+    pumbo_common::random::secure_random_bytes(&mut b).ok()?;
+    Some(b)
 }
 
 /// `otpauth://` link understood by authenticator apps.
@@ -120,19 +120,20 @@ fn url_encode(s: &str) -> String {
     out
 }
 
-/// Generates `count` recovery codes in the form `xxxx-xxxx`.
-pub fn recovery_codes(count: u32) -> Vec<String> {
+/// Generates `count` recovery codes in the form `xxxx-xxxx`; `None` when the
+/// system gives no randomness.
+pub fn recovery_codes(count: u32) -> Option<Vec<String>> {
     const ALPHA: &[u8] = b"abcdefghjkmnpqrstuvwxyz23456789";
     (0..count)
         .map(|_| {
             let mut raw = [0u8; 8];
-            pumbo_common::random::random_bytes(&mut raw);
+            pumbo_common::random::secure_random_bytes(&mut raw).ok()?;
             let chars: String = raw
                 .iter()
                 .map(|b| char::from(ALPHA.get(usize::from(*b) % ALPHA.len()).copied().unwrap_or(b'a')))
                 .collect();
             let (a, b) = chars.split_at(4);
-            format!("{a}-{b}")
+            Some(format!("{a}-{b}"))
         })
         .collect()
 }
@@ -180,7 +181,7 @@ mod tests {
         assert_eq!(base32_decode("MZXW6YTBOI").unwrap(), b"foobar");
         assert_eq!(base32_decode("mzxw 6ytb oi====").unwrap(), b"foobar");
         assert!(base32_decode("0189").is_none());
-        let s = new_secret();
+        let s = new_secret().unwrap();
         assert_eq!(base32_decode(&base32_encode(&s)).unwrap(), s);
     }
 
@@ -205,7 +206,7 @@ mod tests {
     fn url_and_recovery() {
         let url = otpauth_url("My Server", "Steve", "ABC");
         assert_eq!(url, "otpauth://totp/My%20Server:Steve?secret=ABC&issuer=My%20Server&digits=6&period=30");
-        let codes = recovery_codes(8);
+        let codes = recovery_codes(8).unwrap();
         assert_eq!(codes.len(), 8);
         assert!(codes.iter().all(|c| c.len() == 9 && c.as_bytes()[4] == b'-'));
         assert_eq!(hash_recovery("ABCD-efgh"), hash_recovery("abcdefgh"));
