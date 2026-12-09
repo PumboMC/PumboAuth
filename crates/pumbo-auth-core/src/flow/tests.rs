@@ -119,7 +119,7 @@ fn session_logs_in_on_the_same_address() {
     assert!(said(&fx)[0].contains("Logged in by your session"));
     assert!(!a.is_held(U));
     // /logout removes it
-    assert!(said(&cmd(&mut a, "logout", T0 + 61_000))[0].contains("session was removed"));
+    assert!(said(&cmd(&mut a, "logout", T0 + 61_000))[0].contains("Session removed"));
     a.leave(U);
     assert!(has(&a.join(info("Steve", U, false), None, T0 + 62_000), |e| matches!(e, Effect::Hold(_))));
 }
@@ -190,11 +190,11 @@ fn own_commands_are_always_cancelled() {
     let mut b = auth();
     b.join(info("Steve", U, false), None, T0);
     let (cancel, fx) = b.command(U, "spawn", T0);
-    assert!(cancel && said(&fx)[0].contains("Create an account first"));
+    assert!(cancel && said(&fx)[0].contains("Register first"));
     assert!(b.chat(U).0);
     // admin commands too: the permissions belong to the name the player joined with
     let (cancel, fx) = b.command(U, "pumboauth forcelogin Steve", T0);
-    assert!(cancel && said(&fx)[0].contains("Create an account first"), "{fx:?}");
+    assert!(cancel && said(&fx)[0].contains("Register first"), "{fx:?}");
     assert!(!has(&fx, |e| matches!(e, Effect::Admin { .. })));
     let mut w = auth();
     w.join(info("Steve", U, false), Some(Hold::Holding), T0);

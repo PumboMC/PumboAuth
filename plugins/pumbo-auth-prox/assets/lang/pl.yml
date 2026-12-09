@@ -83,10 +83,10 @@ auth-premium-login: Zalogowano kontem premium.
 auth-premium-hint: "Najpierw się zaloguj, potem {0}"
 auth-wrong-password: "Złe hasło. Zostało prób: {0}."
 auth-wrong-password-free: Złe hasło.
-auth-not-registered: "Nie masz konta. Załóż je: {0}"
+auth-not-registered: "Nie masz konta: {0}"
 auth-already-registered: "Masz już konto. Zaloguj się: {0}"
 auth-already-logged-in: Jesteś już zalogowany.
-auth-passwords-differ: "Hasła się różnią. Wpisz to samo: {0}"
+auth-passwords-differ: "Hasła się różnią: {0}"
 auth-password-too-short: "Hasło jest za krótkie: co najmniej {0} znaki."
 auth-password-too-long: "Hasło jest za długie: najwyżej {0} znaków."
 auth-password-unsafe: To hasło jest zbyt popularne. Wybierz inne.
@@ -124,7 +124,7 @@ totp-codes-keep: "! Trzymaj je poza grą."
 totp-disabled: Logowanie dwuetapowe wyłączone.
 totp-wrong-code: Zły kod.
 
-premium-not-verified: Najpierw wejdź kontem premium (oficjalnym launcherem), potem znowu użyj /premium.
+premium-not-verified: Wejdź oficjalnym launcherem, potem znowu /premium.
 premium-already: To konto już loguje się przez premium.
 premium-title: Logowanie premium
 premium-warn-account: "! Potem wejdziesz tylko tym kontem premium."

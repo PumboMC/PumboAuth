@@ -83,10 +83,10 @@ auth-premium-login: Logged in with your premium account.
 auth-premium-hint: "Log in first, then {0}"
 auth-wrong-password: "Wrong password. Attempts left: {0}."
 auth-wrong-password-free: Wrong password.
-auth-not-registered: "No account yet. Create one: {0}"
+auth-not-registered: "No account yet: {0}"
 auth-already-registered: "You already have an account. Log in: {0}"
 auth-already-logged-in: You are already logged in.
-auth-passwords-differ: "The passwords differ. Type one twice: {0}"
+auth-passwords-differ: "The passwords differ: {0}"
 auth-password-too-short: "The password is too short: at least {0} characters."
 auth-password-too-long: "The password is too long: at most {0} characters."
 auth-password-unsafe: This password is too common. Pick another one.
@@ -94,7 +94,7 @@ auth-password-name: The password cannot be your nickname.
 auth-password-spaces: A password cannot contain spaces.
 auth-cooldown: Wait a moment before you try again.
 auth-blocked: "Log in first: {0}"
-auth-blocked-register: "Create an account first: {0}"
+auth-blocked-register: "Register first: {0}"
 auth-premium-no-password: This account logs in with premium and has no password.
 auth-totp-prompt: "Now the code from your app: {0}"
 auth-totp-title: Two-factor login
@@ -105,7 +105,7 @@ auth-totp-needed: "Add the code: {0}"
 auth-error: Something went wrong, please try again.
 
 changepassword-success: Password changed.
-logout-success: "Your session was removed: next time you log in with your password."
+logout-success: "Session removed: next time you log in with the password."
 
 totp-off: Two-factor login is turned off on this server.
 totp-already-enabled: Two-factor login is already on.
@@ -124,7 +124,7 @@ totp-codes-keep: "! Keep them outside the game."
 totp-disabled: Two-factor login is off.
 totp-wrong-code: Wrong code.
 
-premium-not-verified: Join with your premium (official) account first, then run /premium again.
+premium-not-verified: Join with the official launcher first, then /premium again.
 premium-already: This account already logs in with premium.
 premium-title: Premium login
 premium-warn-account: "! After this only this premium account can join."
