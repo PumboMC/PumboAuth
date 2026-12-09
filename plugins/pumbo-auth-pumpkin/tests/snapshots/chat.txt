@@ -20,55 +20,55 @@ PumboAuth on Pumpkin: chat screens. Written by tests/chat.rs (PUMBO_SNAPSHOT_WRI
     /pa version                                   Version and platform
 
 == S2 admin: /pumboauth forceregister Steve hunter22
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" has an account now."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Steve"},{"color":"green","text":" has an account now."}],"text":""}
 
 == S2 admin: /pumboauth forceregister Steve hunter22
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"red","text":" already has an account."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Steve"},{"color":"red","text":" already has an account."}],"text":""}
 
 == S2 admin: /pumboauth forcechangepassword Steve hunter23
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" has a new password."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Steve"},{"color":"green","text":" has a new password."}],"text":""}
 
 == S2 admin: /pumboauth forcelogin Alex
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Alex"},{"color":"red","text":" is not at the login prompt."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Alex"},{"color":"red","text":" is not at the login prompt."}],"text":""}
 
 == S2 admin: /pumboauth forcepremium Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with premium from now on."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with premium from now on."}],"text":""}
 
 == S2 admin: /pumboauth forceoffline Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with a password from now on. Set one: "},{"color":"#ffc27a","text":"/pa"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"#ffc27a","text":"forcechangepassword Steve <password>"}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Steve"},{"color":"green","text":" logs in with a password from now on. Set one: "},{"color":"#ffc27a","text":"/pa"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"#ffc27a","text":"forcechangepassword Steve <password>"}],"text":""}
 
 == S2 admin: /pumboauth reset2fa Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"green","text":"Two-factor login of "},{"color":"white","text":"Steve"},{"color":"green","text":" is off."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Two-factor login of "},{"color":"white","text":"Steve"},{"color":"green","text":" is off."}],"text":""}
 
 == S2 admin: /pumboauth unblock 203.0.113.7
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"green","text":"Failed logins of "},{"color":"white","text":"203.0.113.7"},{"color":"green","text":" are cleared."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"Failed logins of "},{"color":"white","text":"203.0.113.7"},{"color":"green","text":" are cleared."}],"text":""}
 
 == S2 admin: /pumboauth logout Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"green","text":"The sessions of "},{"color":"white","text":"Steve"},{"color":"green","text":" are removed."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"The sessions of "},{"color":"white","text":"Steve"},{"color":"green","text":" are removed."}],"text":""}
 
 == S2 admin: /pumboauth unregister Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"green","text":"The account of "},{"color":"white","text":"Steve"},{"color":"green","text":" is removed."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"green","text":"The account of "},{"color":"white","text":"Steve"},{"color":"green","text":" is removed."}],"text":""}
 
 == S2 admin: /pumboauth unregister Steve
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"white","text":"Steve"},{"color":"red","text":" has no account."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"white","text":"Steve"},{"color":"red","text":" has no account."}],"text":""}
 
 == S2 admin: /pumboauth forceregister
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"click_event":{"action":"suggest_command","command":"/pa forceregister "},"extra":[{"color":"red","text":"Usage: "},{"color":"#7cc0ff","text":"/pa forceregister "},{"color":"white","text":"<player> <password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/pa forceregister "},"extra":[{"color":"red","text":"Usage: "},{"color":"#7cc0ff","text":"/pa forceregister "},{"color":"white","text":"<player> <password>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
 
 == S2 admin: /pumboauth import nothing x
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"click_event":{"action":"suggest_command","command":"/pa import authme "},"extra":[{"color":"red","text":"Usage: "},{"color":"#7cc0ff","text":"/pa import authme "},{"color":"white","text":"<file>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"suggest_command","command":"/pa import authme "},"extra":[{"color":"red","text":"Usage: "},{"color":"#7cc0ff","text":"/pa import authme "},{"color":"white","text":"<file>"}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to type the command"}],"text":""}},"text":""}],"text":""}
 
 == S2 admin: /pumboauth unregisterr
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"click_event":{"action":"run_command","command":"/pa help"},"extra":[{"color":"red","text":"Unknown subcommand "},{"color":"white","text":"unregisterr"},{"color":"red","text":". Use "},{"color":"#7cc0ff","text":"/pa help"},{"color":"red","text":"."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to see the commands"}],"text":""}},"text":""}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"click_event":{"action":"run_command","command":"/pa help"},"extra":[{"color":"red","text":"Unknown subcommand "},{"color":"white","text":"unregisterr"},{"color":"red","text":". Use "},{"color":"#7cc0ff","text":"/pa help"},{"color":"red","text":"."}],"hover_event":{"action":"show_text","value":{"extra":[{"color":"gray","text":"Click to see the commands"}],"text":""}},"text":""}],"text":""}
 
 == S2 admin: /pumboauth version
 {"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"#4d8dff","strikethrough":true,"text":"                     "},{"text":" "},{"bold":true,"color":"#f28c28","text":"Pumbo"},{"bold":true,"color":"#7cc0ff","text":"Auth"},{"color":"white","text":" 0.1.3-beta"},{"text":" "},{"color":"#7cc0ff","strikethrough":true,"text":"                     "},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"color":"gray","text":"Platform: "},{"color":"white","text":"Pumpkin 0.2.2 (MC 26.3)"},{"text":"\n"},{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"#4d8dff","strikethrough":true,"text":"                                    "},{"color":"#7cc0ff","strikethrough":true,"text":"                                    "}],"text":""}
 
 == S2 admin: reload with 2 warnings
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"yellow","text":"Reloaded with "},{"color":"white","text":"2"},{"color":"yellow","text":" warnings, see the server log."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"yellow","text":"Reloaded with "},{"color":"white","text":"2"},{"color":"yellow","text":" warnings, see the server log."}],"text":""}
 
 == S2 player: /pumboauth stats
-{"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"red","text":"You don't have permission to do that."}],"text":""}
+{"extra":[{"text":" "},{"bold":true,"text":"   "},{"color":"#7cc0ff","text":"• "},{"color":"red","text":"You don't have permission to do that."}],"text":""}
 
 == A7 admin: /pumboauth stats
 {"extra":[{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"#4d8dff","strikethrough":true,"text":"                                "},{"text":" "},{"color":"#7cc0ff","text":"Stats"},{"text":" "},{"color":"#7cc0ff","strikethrough":true,"text":"                                "},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"Logging in now: "},{"color":"white","text":"0"},{"color":"gray","text":" of "},{"color":"white","text":"0"},{"color":"gray","text":" players"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"Accounts: "},{"color":"white","text":"0"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"Premium: "},{"color":"white","text":"911"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"Logins: "},{"color":"white","text":"5,310"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"By session: "},{"color":"white","text":"2,100"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"New accounts: "},{"color":"white","text":"48"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"Wrong passwords: "},{"color":"white","text":"37"},{"text":"\n"},{"text":"    "},{"bold":true,"text":"  "},{"text":"  "},{"color":"#a9b8ff","text":"Database: "},{"color":"green","text":"●"},{"text":" "},{"color":"white","text":"ok"},{"text":"\n"},{"color":"#3663b3","text":"["},{"bold":true,"color":"#4d8dff","text":"P"},{"bold":true,"color":"#7cc0ff","text":"A"},{"color":"#3663b3","text":"] "},{"color":"#4d8dff","strikethrough":true,"text":"                                    "},{"color":"#7cc0ff","strikethrough":true,"text":"                                    "}],"text":""}

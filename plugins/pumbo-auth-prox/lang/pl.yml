@@ -1,4 +1,4 @@
 # PumboAuth na PumboProx (polski).
-# Przed komunikatami do graczy; pusty: wcięcie i kropka w kolorze PumboAuth.
-# Odpowiedzi na komendy zawsze zaczynają się od [PA].
+# Przed odpowiedziami i komunikatami do graczy; pusty: wcięcie i kropka w
+# kolorze PumboAuth. Panele mają [PA] na kreskach.
 prefix: ""

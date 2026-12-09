@@ -74,7 +74,7 @@ mod tests {
         let (pl, w) = Lang::load(&[COMMON, crate::LANG], "pl", None);
         assert!(w.is_empty(), "{w:?}");
         let busy = Busy::new(&Look::default(), &pl);
-        assert_eq!(busy.chat.plain(), "[PA] PumboAuth jest zajęty, spróbuj ponownie.");
+        assert_eq!(busy.chat.plain(), "    • PumboAuth jest zajęty, spróbuj ponownie.");
         assert_eq!(busy.console.plain(), "PumboAuth jest zajęty, spróbuj ponownie.");
         assert_eq!(busy.join.plain(), "PumboAuth jest zajęty, wejdź ponownie.");
         assert_eq!(Busy::default().join.plain(), "PumboAuth is busy, please join again.");

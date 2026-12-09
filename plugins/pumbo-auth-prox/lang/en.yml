@@ -1,4 +1,4 @@
 # PumboAuth on PumboProx (English).
-# In front of messages to players; empty: an indent and a dot in the colour of
-# PumboAuth. Replies to commands always start with [PA].
+# In front of replies and messages to players; empty: an indent and a dot in
+# the colour of PumboAuth. Panels have [PA] on their bars.
 prefix: ""

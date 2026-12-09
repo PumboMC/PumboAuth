@@ -66,7 +66,7 @@ commands:
 colors:                      # PumboAuth's colours in chat as "#rrggbb"; "" = built in
   brackets: ""               # the brackets of [PA]
   dark: ""                   # the P of [PA], the left half of bars
-  light: ""                  # the A of [PA], command words, titles, the dot before messages to players
+  light: ""                  # the A of [PA], command words, titles, the dot in front of a line
   labels: ""                 # labels of fields
 
 

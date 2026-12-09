@@ -11,7 +11,7 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 
 ### Changed
 
-- New chat look, the same as PumboPerms in PumboAuth's own colours: replies start with `[PA]`, and the help is one panel with the commands under `/pa`.
+- New chat look in PumboAuth's own colours, the one every Pumbo plugin has: the help is one panel with the commands under `/pa`, a panel has the `[PA]` tag on its top and bottom bars, and a reply of one line starts with a dot, like a message to a player; a long line goes on under its text.
 - `<player>` instead of `<nick>` in usage lines and the help.
 - A player logging in sees short lines that start with a dot in PumboAuth's colour (or the server's own `prefix`, empty by default); a command in a line is typed into the chat box with a click. Titles are in PumboAuth's colour.
 - Turning on two-factor login shows a panel with numbered steps; the key, the setup link and each recovery code copy themselves with a click.

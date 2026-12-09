@@ -44,8 +44,8 @@ number-separator: ","
 
 # --- auth ---
 # PumboAuth messages (English).
-# Replies get the [PA] tag or, for players, a dot, and the colour of their tone
-# from the plugin, so they are written without either; &f...&r highlights a
+# Replies and messages to players get a dot and the colour of their tone from
+# the plugin, so they are written without either; &f...&r highlights a
 # value, and a command in a line is clickable. Kicks and the countdown bar are
 # shown as written (& colour codes); a title without a colour gets the colour of
 # PumboAuth, its subtitle is a command. {0}, {1}, ... are arguments, {nl} starts
@@ -189,7 +189,7 @@ reloaded-warnings: Reloaded with {0} warnings, see the server log.
 
 # --- auth-prox ---
 # PumboAuth on PumboProx (English).
-# In front of messages to players; empty: an indent and a dot in the colour of
-# PumboAuth. Replies to commands always start with [PA].
+# In front of replies and messages to players; empty: an indent and a dot in
+# the colour of PumboAuth. Panels have [PA] on their bars.
 prefix: ""
 

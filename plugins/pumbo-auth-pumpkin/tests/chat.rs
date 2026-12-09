@@ -46,12 +46,10 @@ impl Snapshot {
         writeln!(self.out, "\n== {screen} {who}: {what}").unwrap();
     }
 
-    /// A chat message; every line of a panel and of a message to a player
-    /// fits the chat (320 px), apart from the texts of [`TWO_LINES`]. Admin
-    /// replies of one line may wrap.
+    /// A chat message; every line fits the chat (320 px), apart from the
+    /// texts of [`TWO_LINES`].
     fn chat(&mut self, t: &Text) {
-        let reply = t.lines.len() == 1 && t.plain().starts_with("[PA] ");
-        for line in t.lines.iter().filter(|_| !reply) {
+        for line in &t.lines {
             let plain = line.plain();
             let allowed = TWO_LINES.iter().any(|start| plain.trim_start().trim_start_matches("• ").starts_with(start));
             assert!(allowed || line.width() <= rich::CHAT_WIDTH, "{} px: {plain}", line.width());

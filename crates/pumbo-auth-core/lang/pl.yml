@@ -1,5 +1,5 @@
 # Komunikaty PumboAuth (polski).
-# Odpowiedzi dostają od wtyczki znacznik [PA] albo, u graczy, kropkę oraz kolor
+# Odpowiedzi i komunikaty do graczy dostają od wtyczki kropkę oraz kolor
 # tonu, więc są pisane bez nich; &f...&r wyróżnia wartość, a komenda w linii jest
 # klikalna. Kicki i pasek odliczania są pokazywane tak, jak są napisane (kody
 # kolorów &); tytuł bez koloru dostaje kolor PumboAuth, a podtytuł to komenda.

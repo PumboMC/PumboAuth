@@ -1,6 +1,6 @@
 # PumboAuth messages (English).
-# Replies get the [PA] tag or, for players, a dot, and the colour of their tone
-# from the plugin, so they are written without either; &f...&r highlights a
+# Replies and messages to players get a dot and the colour of their tone from
+# the plugin, so they are written without either; &f...&r highlights a
 # value, and a command in a line is clickable. Kicks and the countdown bar are
 # shown as written (& colour codes); a title without a colour gets the colour of
 # PumboAuth, its subtitle is a command. {0}, {1}, ... are arguments, {nl} starts
