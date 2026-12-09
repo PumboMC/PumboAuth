@@ -323,6 +323,13 @@ mod tests {
     }
 
     #[test]
+    fn switches_written_with_no_and_off_are_off() {
+        let (c, w) = config::load::<Cfg>("premium:\n  forwarded-profiles: no\nsessions:\n  enabled: off\n");
+        assert!(!c.premium.forwarded_profiles && !c.sessions.enabled);
+        assert_eq!(names(&w), vec!["premium.forwarded-profiles", "sessions.enabled"]);
+    }
+
+    #[test]
     fn windows() {
         let a = AuthCfg::default();
         assert_eq!(a.ip_window_ms(), 8 * 3_600_000);
