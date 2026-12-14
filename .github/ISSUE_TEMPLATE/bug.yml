@@ -35,23 +35,21 @@ body:
       label: Build
       options:
         - PumboProx (whole network)
-        - Pumpkin 0.2.1 or 0.2.2
-        - Pumpkin 0.2.0
-        - Pumpkin 0.1.0-dev
+        - Pumpkin 0.3.0
     validations:
       required: true
   - type: input
     id: platform
     attributes:
       label: PumboProx and Pumpkin versions
-      description: "`pumboprox version` (with the proxy build) and the first line of the Pumpkin log, e.g. `0.2.1+26.3-26.51`."
+      description: "`pumboprox version` (with the proxy build) and the first line of the Pumpkin log, e.g. `0.3.0+26.4-26.70`."
     validations:
       required: true
   - type: input
     id: client
     attributes:
       label: Minecraft client version
-      placeholder: 26.3, 1.21.4 ...
+      placeholder: 26.4, 1.21.4 ...
   - type: textarea
     id: plugins
     attributes:

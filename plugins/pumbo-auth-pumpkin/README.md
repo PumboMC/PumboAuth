@@ -21,11 +21,9 @@ PumboAuth works on its own. When [PumboFilter](../pumbo-filter-pumpkin/README.md
 
 | File | Pumpkin | Minecraft |
 | --- | --- | --- |
-| `PumboAuth-26.3.wasm` | release `0.2.1+26.3-26.51` | 26.3 |
-| `PumboAuth-0.2.0.wasm` | release `0.2.0+26.3-26.51` | 26.3 |
-| `PumboAuth-26.2.wasm` | release `0.1.0-dev+26.2-26.45` | 26.2 |
+| `PumboAuth-26.4.wasm` | release `0.3.0+26.4-26.70` | 26.4 |
 
-Pumpkin checks the plugin API strictly: a file only loads on the server version it was built for. No source build or server hooks are needed.
+Pumpkin checks the plugin API strictly: a file only loads on the server version it was built for. No source build or server hooks are needed. Files for Pumpkin 0.2.x and 0.1.0-dev are in the earlier releases of PumboAuth.
 
 This is a new plugin. Accounts of the older single-plugin PumboAuth (`pumboauth.redb` from `pumbo-limbo`) are not migrated: it had no users yet. Start with a fresh `plugins/data/pumboauth/` folder.
 
@@ -45,7 +43,7 @@ With PumboFilter, PumboAuth waits until PumboFilter's checks are done (it asks P
 - `premium.forwarded-profiles` trusts the profile the server got. That is safe in online mode and behind PumboProx or any forwarding with a shared secret; turn it off behind legacy forwarding without a shared secret, where a client can send any profile.
 - Behind a proxy every server with PumboAuth has its own accounts. Install it on the server players join first, and do not let players switch servers through the proxy (`/server`) before they log in; the login on the proxy itself comes with PumboProx.
 - The two-factor setup shows the key and a link to copy in chat; there is no QR code on a map (released Pumpkin would send the map to every player).
-- If the plugin is unloaded (`plugin unload`), Pumpkin lets it disconnect nobody: players who have not logged in are released and asked to join again. While it is unloaded or after it crashed, nothing cancels the player commands: Pumpkin then writes `/login`, `/changepassword` and the others to its log with their arguments (also as unknown commands), and the players it held stay in the dark until they reconnect. Reload it right away (`plugin load`), and check the log for `Loaded pumboauth` after every update.
+- If the plugin is unloaded (`plugin unload`), Pumpkin lets it disconnect nobody: players who have not logged in are released and asked to join again. While it is unloaded or after it crashed, nothing cancels the player commands: Pumpkin then writes `/login`, `/changepassword` and the others to its log with their arguments (also as unknown commands), and the players it held stay in the dark until they reconnect. Load it again right away (restart the server: `plugin load` only finds a file in the server folder), and check the log for `Loaded pumboauth` after every update.
 
 ## Installation
 
@@ -57,19 +55,17 @@ With PumboFilter, PumboAuth waits until PumboFilter's checks are done (it asks P
    allowed_permissions = ["fs.read.data", "fs.write.data"]
    ```
 
-   Without this, Pumpkin asks in the console on the first start. On a hosting panel there is no terminal to answer, so Pumpkin refuses the permissions and keeps the refusal in `plugins/permission_cache.json`: the plugin does not load, even after a restart. The override also wins over that cached refusal. Write the names with dots: the colon form from Pumpkin's examples never matches.
+   Without this, Pumpkin asks in the console on the first start. On a hosting panel there is no terminal to answer, so Pumpkin refuses the permissions and the plugin does not load. The override also wins over a refusal kept in `plugins/permission_cache.json`. Write the names with dots.
 3. Start the server. PumboAuth writes `plugins/data/pumboauth/config.yml`, `lang/en.yml` and `lang/pl.yml`, and keeps its data in `plugins/data/pumboauth/auth.redb`.
-
-Note: with the console input on a pipe that stays open, Pumpkin 0.2.1, 0.2.0 and 0.1.0-dev hang on "Starting save." after SIGINT (also without plugins); stop them with the `stop` command.
 
 ## Building
 
 ```sh
-./build.sh          # dist/PumboAuth-26.3.wasm, -0.2.0.wasm and -26.2.wasm (at the workspace root)
+./build.sh          # dist/PumboAuth-26.4.wasm (at the workspace root)
 cargo test -p pumbo-auth-core -p pumbo-auth-pumpkin
 ```
 
-Rust comes from `rust-toolchain.toml` at the workspace root: rustup installs that version and the `wasm32-wasip2` target on the first build.
+Rust comes from `rust-toolchain.toml` at the workspace root: rustup installs that version and the `wasm32-wasip3` target on the first build.
 
 ## Commands
 

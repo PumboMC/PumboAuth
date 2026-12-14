@@ -19,14 +19,14 @@ Whether a player is premium is decided by the proxy (`login.online-mode` in `pum
 **On Pumpkin**
 
 1. Put the file that matches your [Pumpkin version](#pumpkin-versions) into the server's `plugins/` folder.
-2. **Pumpkin's plugin sandbox.** PumboAuth needs `fs.read.data` and `fs.write.data`: it reads and writes only its own data folder and has no network access. Pumpkin asks about them in the console on the first start. On a hosting panel the server runs without a terminal, so Pumpkin cannot ask: it refuses them, keeps the refusal in `plugins/permission_cache.json`, and the plugin does not load, even after a restart. Approve them in `pumpkin.toml`:
+2. **Pumpkin's plugin sandbox.** PumboAuth needs `fs.read.data` and `fs.write.data`: it reads and writes only its own data folder and has no network access. Pumpkin asks about them in the console on the first start. On a hosting panel the server runs without a terminal, so Pumpkin cannot ask: it refuses them and the plugin does not load. Approve them in `pumpkin.toml`:
 
    ```toml
    [plugins.overrides.pumboauth]
    allowed_permissions = ["fs.read.data", "fs.write.data"]
    ```
 
-   This also overrides a refusal in the cache. Write the names with dots: the colon form from Pumpkin's examples never matches.
+   This also overrides a refusal kept in `plugins/permission_cache.json`. Write the names with dots.
 3. Start the server. The first start creates `plugins/data/pumboauth/config.yml` and the language files.
 
 ## Two builds
@@ -45,11 +45,9 @@ The login rules live in one shared core. You pick the build that fits your setup
 
 Each Pumpkin release loads only its own file:
 
-- Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60: `PumboAuth-Pumpkin-26.3-<version>.wasm` from GitHub, or the file on the Pumpkin market
-- Pumpkin 0.2.0+26.3-26.51: `PumboAuth-Pumpkin-0.2.0-<version>.wasm` from GitHub
-- Pumpkin 0.1.0-dev+26.2-26.45: `PumboAuth-Pumpkin-26.2-<version>.wasm` from GitHub
+- Pumpkin 0.3.0+26.4-26.70: `PumboAuth-Pumpkin-26.4-<version>.wasm` from GitHub, or the file on the Pumpkin market
 
-The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest).
+The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest). Files for Pumpkin 0.2.x and 0.1.0-dev are in the earlier releases.
 
 ## Building
 
@@ -61,7 +59,7 @@ rustup target add wasm32-wasip2
 
 Cargo fetches the shared Pumbo libraries (`pumbo-common`, `pumbo-sdk`) from the [PumboProx](https://github.com/PumboMC/PumboProx) repository on the first build.
 
-Pumpkin build, every version (`dist/PumboAuth-26.3.wasm`, `dist/PumboAuth-0.2.0.wasm` and `dist/PumboAuth-26.2.wasm`):
+Pumpkin build (`dist/PumboAuth-26.4.wasm`, for Pumpkin 0.3.0):
 
 ```sh
 plugins/pumbo-auth-pumpkin/build.sh

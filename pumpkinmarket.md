@@ -54,11 +54,9 @@ Drop the file into `plugins/` and start the server. PumboAuth creates its config
 
 Each Pumpkin release loads only its own file:
 
-- Pumpkin 0.2.1+26.3-26.51 and 0.2.2+26.3-26.60: the file here, or `PumboAuth-Pumpkin-26.3-<version>.wasm` from GitHub
-- Pumpkin 0.2.0+26.3-26.51: `PumboAuth-Pumpkin-0.2.0-<version>.wasm` from GitHub
-- Pumpkin 0.1.0-dev+26.2-26.45: `PumboAuth-Pumpkin-26.2-<version>.wasm` from GitHub
+- Pumpkin 0.3.0+26.4-26.70: the file here, or `PumboAuth-Pumpkin-26.4-<version>.wasm` from GitHub
 
-The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest).
+The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest). Files for Pumpkin 0.2.x and 0.1.0-dev are in the earlier releases.
 
 ## Premium players
 
