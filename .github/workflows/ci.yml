@@ -37,14 +37,11 @@ jobs:
         run: cargo fmt --all --check
       - name: Clippy
         run: cargo clippy --workspace --all-targets --locked -- -D warnings
-      # The plugin builds as build.sh makes them: Pumpkin 26.3 (default
-      # features, API 0.2.1), Pumpkin 26.2 (mc262) and PumboProx, where the
-      # plugin has one. The Pumpkin 0.2.0 file is the same code on API 0.2.0.
+      # The plugin builds as build.sh makes them: Pumpkin 0.3.0 (wasm32-wasip3)
+      # and PumboProx (wasm32-wasip2), where the plugin has one.
       - name: Clippy for WebAssembly
         run: |
-          cargo clippy -p pumbo-auth-pumpkin --target wasm32-wasip2 --locked -- -D warnings
-          cargo clippy -p pumbo-auth-pumpkin --target wasm32-wasip2 --no-default-features --features mc262 \
-            --target-dir target/mc262 --locked -- -D warnings
+          cargo clippy -p pumbo-auth-pumpkin --target wasm32-wasip3 --locked -- -D warnings
           if [ -d plugins/pumbo-auth-prox ]; then
             cargo clippy -p pumbo-auth-prox --target wasm32-wasip2 --target-dir target/auth-prox --locked -- -D warnings
           fi
@@ -54,29 +51,6 @@ jobs:
         run: cargo deny --locked check bans licenses sources
       - name: Build
         run: for b in plugins/*/build.sh; do "$b"; done
-      # build.sh repins the API to 0.2.0 for the Pumpkin 0.2.0 file and must put
-      # Cargo.lock back as it was.
       - name: Cargo.lock unchanged
         run: git diff --exit-code Cargo.lock
 
-  # Pumpkin is moving plugins to wasm32-wasip3. This job builds the Pumpkin
-  # plugin for it and keeps the file for 14 days. Releases stay on
-  # wasm32-wasip2 until a Pumpkin release loads the wasm32-wasip3 file
-  # (Pumpkin 0.2.2 refuses it from plugins on plugin API 0.1).
-  wasip3:
-    runs-on: ubuntu-26.04
-    steps:
-      - uses: actions/checkout@v7.0.1
-      - name: Rust
-        run: |
-          rustup toolchain install
-          rustup target add wasm32-wasip3
-      - uses: Swatinem/rust-cache@v2.9.2
-      - name: Build
-        run: cargo build -p pumbo-auth-pumpkin --release --target wasm32-wasip3 --locked
-      - name: Keep the plugin file
-        uses: actions/upload-artifact@v7.0.2
-        with:
-          name: wasip3
-          path: target/wasm32-wasip3/release/pumbo_auth_pumpkin.wasm
-          retention-days: 14
