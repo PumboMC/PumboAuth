@@ -85,7 +85,7 @@ impl Plugin for PumboAuth {
         PluginMetadata {
             name: PLUGIN_NAME.into(),
             version: env!("CARGO_PKG_VERSION").into(),
-            authors: vec!["Patryk Skoczylas".into()],
+            authors: vec!["Qhash".into()],
             description: "Accounts: register, log in, premium, two-factor login, sessions".into(),
             dependencies: vec![],
             permissions: vec![api::permissions::FS_READ_DATA.into(), api::permissions::FS_WRITE_DATA.into()],

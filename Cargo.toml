@@ -7,7 +7,7 @@ members = ["crates/*", "plugins/*"]
 version = "0.1.3-beta"
 edition = "2024"
 license = "GPL-3.0-only"
-authors = ["Patryk Skoczylas"]
+authors = ["Qhash"]
 publish = false
 
 [workspace.lints.rust]
