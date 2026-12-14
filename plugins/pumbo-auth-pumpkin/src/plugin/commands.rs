@@ -10,7 +10,7 @@ pub struct Admin {
 }
 
 impl CommandHandler for Admin {
-    fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
+    async fn handle(&self, sender: CommandSender, server: Server, args: ConsumedArgs) -> Result<i32, CommandError> {
         let raw = if self.with_args {
             match args.get_value("args") {
                 Arg::Simple(s) | Arg::Msg(s) => s,
@@ -21,7 +21,7 @@ impl CommandHandler for Admin {
         };
         let args: Vec<String> = raw.split_whitespace().map(String::from).collect();
         let player = sender.as_player();
-        let reply = effects::admin(&server, player.as_ref(), &args);
+        let reply = effects::admin(&server, player.as_ref(), &args).await;
         api::reply(&sender, &reply);
         Ok(1)
     }
@@ -31,7 +31,7 @@ impl CommandHandler for Admin {
 pub struct PlayersOnly;
 
 impl CommandHandler for PlayersOnly {
-    fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
+    async fn handle(&self, sender: CommandSender, _server: Server, _args: ConsumedArgs) -> Result<i32, CommandError> {
         let text = super::state::with(|rt| pumbo_auth_core::commands::players_only(&rt.auth))
             .unwrap_or_else(|| super::state::busy().reply(true));
         api::reply(&sender, &text);

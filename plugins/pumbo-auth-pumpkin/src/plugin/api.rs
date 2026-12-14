@@ -1,27 +1,33 @@
-//! The parts of the Pumpkin plugin API this plugin uses (the same in Pumpkin
-//! 0.2.1, 0.2.0 and 0.1.0-dev), text conversion, and the hold: a dark screen on the
-//! client only and hidden from other players. Nothing of it is written to the
-//! player's data file.
+//! The parts of the Pumpkin plugin API this plugin uses (API 0.2 of Pumpkin
+//! 0.3.0), text conversion, and the hold: a dark screen on the client only and
+//! hidden from other players. Nothing of it is written to the player's data
+//! file.
+//!
+//! The helpers that make an `async` host call are `async` too: while one waits,
+//! the server can run other code of this plugin, so none of them may be called
+//! with the plugin state locked (see `state`).
 
-pub use crate::papi::boss_bar::{BossBar, BossBarColor, BossBarDivision};
-pub use crate::papi::command::{
+pub use pumpkin_plugin_api::boss_bar::{BossBar, BossBarColor, BossBarDivision};
+pub use pumpkin_plugin_api::command::{
     Arg, ArgumentType, Command, CommandError, CommandNode, CommandSender, ConsumedArgs, StringType,
 };
-pub use crate::papi::commands::CommandHandler;
-pub use crate::papi::common::{NamedColor, RgbColor};
-pub use crate::papi::events::{
-    AsyncPlayerPreLoginEvent, BlockBreakEvent, BlockPlaceEvent, EntityDamageEvent, EventData, EventHandler,
-    EventPriority, InventoryClickEvent, InventoryCreativeEvent, PlayerChatEvent, PlayerCommandSendEvent,
+pub use pumpkin_plugin_api::commands::CommandHandler;
+pub use pumpkin_plugin_api::common::{NamedColor, RgbColor};
+pub use pumpkin_plugin_api::events::{
+    AsyncPlayerPreLoginEvent, BlockBreakEvent, BlockPlaceEvent, EntityDamageEvent, EventHandler, EventPriority,
+    EventRef, InventoryClickEvent, InventoryCreativeEvent, PlayerChatEvent, PlayerCommandPreprocessEvent,
     PlayerDropItemEvent, PlayerInteractEntityEvent, PlayerInteractEvent, PlayerItemConsumeEvent, PlayerItemHeldEvent,
     PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent, PlayerSwapHandsEvent,
 };
-pub use crate::papi::java_packets::{CRemoveMobEffect, CUpdateMobEffect, ClientboundPacket};
-pub use crate::papi::logging::{LogLevel, log};
-pub use crate::papi::permission::{Permission, PermissionDefault, PermissionLevel};
-pub use crate::papi::player::{BedrockDisconnectReason, BedrockKickOptions, JavaKickOptions, SocketTeardownPolicy};
-pub use crate::papi::scheduler::SchedulerExt;
-pub use crate::papi::text::TextComponent;
-pub use crate::papi::{Context, Player, Plugin, PluginMetadata, Server, ipc, permissions};
+pub use pumpkin_plugin_api::java_packets::{CRemoveMobEffect, CUpdateMobEffect, ClientboundPacket};
+pub use pumpkin_plugin_api::logging::{LogLevel, log};
+pub use pumpkin_plugin_api::permission::{Permission, PermissionDefault, PermissionLevel};
+pub use pumpkin_plugin_api::player::{
+    BedrockDisconnectReason, BedrockKickOptions, JavaKickOptions, SocketTeardownPolicy,
+};
+pub use pumpkin_plugin_api::scheduler;
+pub use pumpkin_plugin_api::text::TextComponent;
+pub use pumpkin_plugin_api::{Context, Player, Plugin, PluginMetadata, Server, ipc, permissions};
 
 use pumbo_common::id::Uuid;
 use pumbo_common::rich::{Click, Segment, Text};
@@ -48,9 +54,14 @@ pub fn uuid_of(player: &Player) -> String {
     Uuid::from_high_low(id.high, id.low).to_string()
 }
 
-pub fn api_uuid(uuid: &str) -> Option<crate::papi::uuid::Uuid> {
+pub fn api_uuid(uuid: &str) -> Option<pumpkin_plugin_api::uuid::Uuid> {
     let (high, low) = Uuid::parse(uuid)?.high_low();
-    Some(crate::papi::uuid::Uuid { high, low })
+    Some(pumpkin_plugin_api::uuid::Uuid { high, low })
+}
+
+/// The online player with this UUID.
+pub fn player_by_uuid(server: &Server, uuid: &str) -> Option<Player> {
+    api_uuid(uuid).and_then(|u| server.get_player_by_uuid(u))
 }
 
 /// The id of the player's entity (what `EntityDamageEvent` names).
@@ -60,20 +71,21 @@ pub fn entity_id(player: &Player) -> i32 {
 
 /// Dark screen on this client only: the server does not have the effect, so it
 /// never reaches the data file.
-pub fn blind(player: &Player, on: bool) {
+pub async fn blind(player: &Player, on: bool) {
     let Some(java) = player.as_java() else { return };
     let entity_id = entity_id(player);
-    if on {
-        java.send_packet(&ClientboundPacket::CUpdateMobEffect(CUpdateMobEffect {
+    let packet = if on {
+        ClientboundPacket::CUpdateMobEffect(CUpdateMobEffect {
             entity_id,
             effect_id: BLINDNESS,
             amplifier: 0,
             duration: -1,
             flags: 0,
-        }));
+        })
     } else {
-        java.send_packet(&ClientboundPacket::CRemoveMobEffect(CRemoveMobEffect { entity_id, effect_id: BLINDNESS }));
-    }
+        ClientboundPacket::CRemoveMobEffect(CRemoveMobEffect { entity_id, effect_id: BLINDNESS })
+    };
+    java.send_packet(packet).await;
 }
 
 /// Shows or hides `player` for every other player (a fresh handle per call:
@@ -95,15 +107,39 @@ fn visible(server: &Server, player: &Player, show: bool) {
 }
 
 /// Holds a player: dark screen, hidden from everybody else.
-pub fn hold(server: &Server, player: &Player) {
-    blind(player, true);
+pub async fn hold(server: &Server, player: &Player) {
+    blind(player, true).await;
     visible(server, player, false);
 }
 
 /// Undoes [`hold`].
-pub fn release(server: &Server, player: &Player) {
-    blind(player, false);
+pub async fn release(server: &Server, player: &Player) {
+    blind(player, false).await;
     visible(server, player, true);
+}
+
+/// Disconnects without waiting for the client to take the reason (a client
+/// that does not read would keep the plugin waiting for seconds).
+pub async fn drop_connection(player: &Player) {
+    if let Some(java) = player.as_java() {
+        java.kick(JavaKickOptions {
+            reason: TextComponent::text(""),
+            log_to_console: false,
+            teardown_policy: SocketTeardownPolicy::DropConnection,
+        })
+        .await;
+    } else if let Some(bedrock) = player.as_bedrock() {
+        bedrock
+            .kick(BedrockKickOptions {
+                reason: BedrockDisconnectReason::Kicked,
+                message: String::new(),
+                skip_message: true,
+                filtered_message: String::new(),
+                log_to_console: false,
+                teardown_policy: SocketTeardownPolicy::DropConnection,
+            })
+            .await;
+    }
 }
 
 fn named(n: Named) -> NamedColor {
@@ -197,43 +233,25 @@ pub fn reply(sender: &CommandSender, t: &Text) {
     }
 }
 
-pub fn kick(player: &Player, screen: &Text) {
+pub async fn kick(player: &Player, screen: &Text) {
     if let Some(java) = player.as_java() {
         java.kick(JavaKickOptions {
             reason: component(screen),
             log_to_console: false,
             teardown_policy: SocketTeardownPolicy::Graceful,
-        });
+        })
+        .await;
     } else if let Some(bedrock) = player.as_bedrock() {
         let plain = screen.plain();
-        bedrock.kick(&BedrockKickOptions {
-            reason: BedrockDisconnectReason::Kicked,
-            message: plain.clone(),
-            skip_message: false,
-            filtered_message: plain,
-            log_to_console: false,
-            teardown_policy: SocketTeardownPolicy::Graceful,
-        });
-    }
-}
-
-/// Disconnects without waiting for the client to take the reason (a client
-/// that does not read would keep the plugin waiting for seconds).
-pub fn drop_connection(player: &Player) {
-    if let Some(java) = player.as_java() {
-        java.kick(JavaKickOptions {
-            reason: TextComponent::text(""),
-            log_to_console: false,
-            teardown_policy: SocketTeardownPolicy::DropConnection,
-        });
-    } else if let Some(bedrock) = player.as_bedrock() {
-        bedrock.kick(&BedrockKickOptions {
-            reason: BedrockDisconnectReason::Kicked,
-            message: String::new(),
-            skip_message: true,
-            filtered_message: String::new(),
-            log_to_console: false,
-            teardown_policy: SocketTeardownPolicy::DropConnection,
-        });
+        bedrock
+            .kick(BedrockKickOptions {
+                reason: BedrockDisconnectReason::Kicked,
+                message: plain.clone(),
+                skip_message: false,
+                filtered_message: plain,
+                log_to_console: false,
+                teardown_policy: SocketTeardownPolicy::Graceful,
+            })
+            .await;
     }
 }

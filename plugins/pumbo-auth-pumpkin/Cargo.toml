@@ -11,13 +11,6 @@ publish.workspace = true
 [lib]
 crate-type = ["cdylib", "rlib"]
 
-[features]
-default = ["mc263"]
-# Pumpkin 0.2.1 and 0.2.0 (Minecraft 26.3).
-mc263 = ["dep:api263"]
-# Pumpkin 0.1.0-dev (Minecraft 26.2).
-mc262 = ["dep:api262"]
-
 [dependencies]
 pumbo-common.workspace = true
 pumbo-auth-core.workspace = true
@@ -25,10 +18,11 @@ serde.workspace = true
 
 # The plugin API only exists inside the WebAssembly component; natively the
 # crate builds without it, so its pure parts are tested with `cargo test`.
+# Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4), plugin API 0.2. A file only loads
+# on the release whose API it was built against, so the version is exact (the
+# build metadata is not part of the requirement).
 [target.'cfg(target_arch = "wasm32")'.dependencies]
-api263 = { package = "pumpkin-plugin-api", version = ">=0.2.0, <0.2.2", optional = true }
-# 0.1.0-dev+26.2-26.45 (the build metadata is not part of the requirement)
-api262 = { package = "pumpkin-plugin-api", version = "=0.1.0-dev", optional = true }
+pumpkin-plugin-api = "=0.3.0"
 
 [lints]
 workspace = true

@@ -1,14 +1,29 @@
 //! The plugin state, reachable from every handler.
 //!
+//! It lives in `static`s, not in `thread_local!`: on wasm32-wasip3 every call
+//! into the plugin (an event, a task, a command) runs as a task of its own
+//! with fresh thread-locals, so what `on_load` put into a thread-local is gone
+//! in the next call.
+//!
 //! A handler takes what it needs from the host first, decides inside [`with`]
-//! and calls the host only after the state is released: a host call can come
-//! back into this plugin (an event, an `ipc` message), and such a nested call
-//! finds the state busy ([`with`] returns `None`) instead of waiting for itself.
+//! and calls the host only after the state is released. [`with`] takes a plain
+//! closure, so no lock lives across an `.await`: while a handler waits for the
+//! host, the server can run another handler of this plugin (an event that the
+//! call caused, an `ipc` message), and that one finds the state free. The
+//! state can change during such a wait, so a handler that awaits between two
+//! [`with`] calls decides again from what it finds the second time.
+//!
+//! The locks are only tried, never waited for: waiting would stop the whole
+//! plugin. A call that finds the state taken (another handler waits for the
+//! disk inside [`with`]) gets `None` and answers as when the plugin is busy.
 
-use std::cell::RefCell;
-use std::collections::HashMap;
+use std::collections::{BTreeMap, HashMap};
+use std::sync::{Arc, Mutex};
 
 use pumbo_auth_core::flow::Auth;
+use pumbo_auth_core::look::Busy;
+
+use super::api::BossBar;
 
 pub struct Rt {
     pub dir: String,
@@ -17,51 +32,44 @@ pub struct Rt {
     pub entities: HashMap<i32, String>,
 }
 
-thread_local! {
-    static RT: RefCell<Option<Rt>> = const { RefCell::new(None) };
-    /// The busy texts from the message file, outside the state.
-    static BUSY: RefCell<Option<pumbo_auth_core::look::Busy>> = const { RefCell::new(None) };
-    /// Countdown bars by UUID. Kept apart from the state: creating and showing
-    /// them are host calls.
-    static BARS: RefCell<HashMap<String, super::api::BossBar>> = RefCell::new(HashMap::new());
-}
+static RT: Mutex<Option<Rt>> = Mutex::new(None);
+/// The busy texts from the message file, outside the state.
+static BUSY: Mutex<Option<Busy>> = Mutex::new(None);
+/// Countdown bars by UUID. Kept apart from the state: creating and showing
+/// them are host calls. Shared handles, so a bar call is awaited with the map
+/// released.
+static BARS: Mutex<BTreeMap<String, Arc<BossBar>>> = Mutex::new(BTreeMap::new());
 
 /// Keeps the busy texts of the current messages (at load and reload).
-pub fn set_busy(busy: pumbo_auth_core::look::Busy) {
-    BUSY.with(|c| {
-        if let Ok(mut b) = c.try_borrow_mut() {
-            *b = Some(busy);
-        }
-    });
+pub fn set_busy(busy: Busy) {
+    if let Ok(mut b) = BUSY.try_lock() {
+        *b = Some(busy);
+    }
 }
 
 /// The busy texts; the built-in ones before the files are read.
-pub fn busy() -> pumbo_auth_core::look::Busy {
-    BUSY.with(|c| c.try_borrow().ok().and_then(|b| b.clone())).unwrap_or_default()
+pub fn busy() -> Busy {
+    BUSY.try_lock().ok().and_then(|b| b.clone()).unwrap_or_default()
 }
 
 pub fn install(rt: Rt) {
-    RT.with(|c| {
-        if let Ok(mut g) = c.try_borrow_mut() {
-            *g = Some(rt);
-        }
-    });
+    if let Ok(mut g) = RT.try_lock() {
+        *g = Some(rt);
+    }
 }
 
 /// Drops the state (closes the database, so a reloaded plugin can open it).
 pub fn uninstall() {
-    RT.with(|c| {
-        if let Ok(mut g) = c.try_borrow_mut() {
-            *g = None;
-        }
-    });
+    if let Ok(mut g) = RT.try_lock() {
+        *g = None;
+    }
 }
 
-/// Runs `f` on the state; `None` when it is not loaded or busy (a nested call).
+/// Runs `f` on the state; `None` when it is not loaded or taken.
 pub fn with<R>(f: impl FnOnce(&mut Rt) -> R) -> Option<R> {
-    RT.with(|c| c.try_borrow_mut().ok().and_then(|mut g| g.as_mut().map(f)))
+    RT.try_lock().ok().and_then(|mut g| g.as_mut().map(f))
 }
 
-pub fn with_bars<R>(f: impl FnOnce(&mut HashMap<String, super::api::BossBar>) -> R) -> Option<R> {
-    BARS.with(|c| c.try_borrow_mut().ok().map(|mut g| f(&mut g)))
+pub fn with_bars<R>(f: impl FnOnce(&mut BTreeMap<String, Arc<BossBar>>) -> R) -> Option<R> {
+    BARS.try_lock().ok().map(|mut g| f(&mut g))
 }

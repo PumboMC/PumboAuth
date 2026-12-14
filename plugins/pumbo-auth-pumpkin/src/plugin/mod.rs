@@ -6,8 +6,8 @@ mod effects;
 mod events;
 mod state;
 
-use std::cell::Cell;
 use std::collections::HashMap;
+use std::sync::atomic::{AtomicU64, Ordering};
 
 use pumbo_auth_core::commands::{reloaded, tree};
 use pumbo_auth_core::flow::{Auth, PLAYER_COMMANDS};
@@ -22,7 +22,7 @@ use pumbo_common::text::Args;
 
 use api::{
     ArgumentType, Command, CommandNode, Context, EventPriority, Permission, PermissionDefault, PermissionLevel, Plugin,
-    PluginMetadata, SchedulerExt, StringType,
+    PluginMetadata, Server, StringType,
 };
 
 use crate::config::{Config, TEMPLATE};
@@ -71,9 +71,8 @@ fn reload(rt: &mut state::Rt) -> Text {
     reloaded(&rt.auth, warnings.len())
 }
 
-thread_local! {
-    static TICKS: Cell<u64> = const { Cell::new(0) };
-}
+/// Runs of the timer task (a `static`: thread-locals do not outlive a call).
+static TICKS: AtomicU64 = AtomicU64::new(0);
 
 pub struct PumboAuth;
 
@@ -93,7 +92,7 @@ impl Plugin for PumboAuth {
         }
     }
 
-    fn on_load(&self, context: Context) -> Result<(), String> {
+    async fn on_load(&self, context: Context) -> Result<(), String> {
         let dir = context.get_data_folder();
         let _ = std::fs::create_dir_all(format!("{dir}/lang"));
         let (cfg, mut warnings) = load_config(&dir);
@@ -162,7 +161,7 @@ impl Plugin for PumboAuth {
                         .execute(commands::PlayersOnly),
                 )
                 .execute(commands::PlayersOnly);
-            context.register_command(cmd, "pumboauth:player");
+            context.register_command(cmd, "pumboauth:player".into()).await;
         }
         let admin_cmd = Command::new(&admin_names, "PumboAuth: accounts")
             .then(
@@ -170,76 +169,44 @@ impl Plugin for PumboAuth {
                     .execute(commands::Admin { with_args: true }),
             )
             .execute(commands::Admin { with_args: false });
-        context.register_command(admin_cmd, "pumboauth:command");
+        context.register_command(admin_cmd, "pumboauth:command".into()).await;
 
         context.register_event_handler::<api::AsyncPlayerPreLoginEvent, _>(
             events::PreLogin,
             EventPriority::Highest,
             true,
-        )?;
-        context.register_event_handler::<api::PlayerJoinEvent, _>(events::Join, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::PlayerLeaveEvent, _>(events::Leave, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::PlayerMoveEvent, _>(events::Move, EventPriority::Normal, false)?;
-        context.register_event_handler::<api::PlayerChatEvent, _>(events::Chat, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::PlayerCommandSendEvent, _>(
-            events::CommandSend,
+        );
+        context.register_event_handler::<api::PlayerJoinEvent, _>(events::Join, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerLeaveEvent, _>(events::Leave, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerMoveEvent, _>(events::Move, EventPriority::Normal, false);
+        context.register_event_handler::<api::PlayerChatEvent, _>(events::Chat, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerCommandPreprocessEvent, _>(
+            events::PlayerCommand,
             EventPriority::Highest,
             true,
-        )?;
-        context.register_event_handler::<api::EntityDamageEvent, _>(events::Damage, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::PlayerInteractEvent, _>(
-            events::Interact,
-            EventPriority::Highest,
-            true,
-        )?;
+        );
+        context.register_event_handler::<api::EntityDamageEvent, _>(events::Damage, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerInteractEvent, _>(events::Interact, EventPriority::Highest, true);
         context.register_event_handler::<api::PlayerInteractEntityEvent, _>(
             events::InteractEntity,
             EventPriority::Highest,
             true,
-        )?;
-        context.register_event_handler::<api::BlockBreakEvent, _>(events::Break, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::BlockPlaceEvent, _>(events::Place, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::PlayerDropItemEvent, _>(events::Drop, EventPriority::Highest, true)?;
-        context.register_event_handler::<api::InventoryClickEvent, _>(events::Click, EventPriority::Highest, true)?;
+        );
+        context.register_event_handler::<api::BlockBreakEvent, _>(events::Break, EventPriority::Highest, true);
+        context.register_event_handler::<api::BlockPlaceEvent, _>(events::Place, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerDropItemEvent, _>(events::Drop, EventPriority::Highest, true);
+        context.register_event_handler::<api::InventoryClickEvent, _>(events::Click, EventPriority::Highest, true);
         context.register_event_handler::<api::InventoryCreativeEvent, _>(
             events::Creative,
             EventPriority::Highest,
             true,
-        )?;
-        context.register_event_handler::<api::PlayerItemHeldEvent, _>(
-            events::HeldSlot,
-            EventPriority::Highest,
-            true,
-        )?;
-        context.register_event_handler::<api::PlayerItemConsumeEvent, _>(
-            events::Consume,
-            EventPriority::Highest,
-            true,
-        )?;
-        context.register_event_handler::<api::PlayerSwapHandsEvent, _>(
-            events::SwapHands,
-            EventPriority::Highest,
-            true,
-        )?;
+        );
+        context.register_event_handler::<api::PlayerItemHeldEvent, _>(events::HeldSlot, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerItemConsumeEvent, _>(events::Consume, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerSwapHandsEvent, _>(events::SwapHands, EventPriority::Highest, true);
 
-        // One repeating task for every timer (the API never frees task closures).
-        context.schedule_repeating_task(1, 1, |server| {
-            let tick = TICKS.with(|t| {
-                t.set(t.get() + 1);
-                t.get()
-            });
-            let now = now_ms();
-            if tick.is_multiple_of(FILTER_POLL_TICKS) {
-                let waiting = state::with(|rt| rt.auth.waiting()).unwrap_or_default();
-                for uuid in waiting {
-                    let filter = effects::filter_holding(&uuid);
-                    let fx = state::with(|rt| rt.auth.filter_state(&uuid, filter, now)).unwrap_or_default();
-                    effects::apply(&server, None, fx);
-                }
-            }
-            let fx = state::with(|rt| rt.auth.tick(now)).unwrap_or_default();
-            effects::apply(&server, None, fx);
-        });
+        // One repeating task for every timer.
+        api::scheduler::schedule_repeating_task(1, 1, tick);
 
         api::info(&format!(
             "PumboAuth {} loaded for {} (commands /{})",
@@ -250,28 +217,48 @@ impl Plugin for PumboAuth {
         Ok(())
     }
 
-    fn on_unload(&self, context: Context) -> Result<(), String> {
+    async fn on_unload(&self, context: Context) -> Result<(), String> {
         // Pumpkin lets no plugin disconnect players while it is being unloaded:
         // players who have not logged in are released and asked to join again.
         // Then the database is closed.
         let fx = state::with(|rt| rt.auth.unload()).unwrap_or_default();
         let held = fx.iter().filter(|e| matches!(e, pumbo_auth_core::flow::Effect::Unhold(_))).count();
-        effects::apply(&context.get_server(), None, fx);
-        state::with_bars(|bars| {
-            for (_, b) in bars.drain() {
-                b.remove_all();
-            }
-        });
+        effects::apply(&context.get_server(), None, fx).await;
+        let bars: Vec<_> = state::with_bars(|bars| std::mem::take(bars).into_values().collect()).unwrap_or_default();
+        for b in bars {
+            b.remove_all().await;
+        }
         state::uninstall();
         api::info(&format!("PumboAuth: unloaded, {held} players who had not logged in were released"));
         Ok(())
     }
 
-    fn handle_ipc_message(&self, _sender: String, message: Vec<u8>) -> Result<Vec<u8>, String> {
+    // Answered from the state as it is now, with no await: the asking plugin
+    // waits for the answer.
+    async fn handle_ipc_message(&self, _sender: String, message: Vec<u8>) -> Result<Vec<u8>, String> {
         Ok(gate::answer(&message, "PumboAuth", env!("CARGO_PKG_VERSION"), |uuid| {
             state::with(|rt| rt.auth.holding(uuid)).unwrap_or(Hold::Unknown)
         }))
     }
 }
 
-crate::papi::register_plugin!(PumboAuth);
+/// The timers, every tick: PumboFilter's answers about waiting players every
+/// [`FILTER_POLL_TICKS`], then the core's clock. A player can join, log in or
+/// leave while a question to PumboFilter is awaited, so the core takes each
+/// answer only for a player who is still waiting.
+async fn tick(server: Server) {
+    let tick = TICKS.fetch_add(1, Ordering::Relaxed) + 1;
+    let now = now_ms();
+    if tick.is_multiple_of(FILTER_POLL_TICKS) {
+        let waiting = state::with(|rt| rt.auth.waiting()).unwrap_or_default();
+        for uuid in waiting {
+            let filter = effects::filter_holding(&uuid).await;
+            let fx = state::with(|rt| rt.auth.filter_state(&uuid, filter, now)).unwrap_or_default();
+            effects::apply(&server, None, fx).await;
+        }
+    }
+    let fx = state::with(|rt| rt.auth.tick(now)).unwrap_or_default();
+    effects::apply(&server, None, fx).await;
+}
+
+pumpkin_plugin_api::register_plugin!(PumboAuth);

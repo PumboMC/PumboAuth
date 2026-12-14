@@ -1,15 +1,19 @@
 //! Event handlers. Everything that must happen before the server goes on
 //! (cancelling, refusing a connection) is blocking.
+//!
+//! A handler writes its answer into the event (cancelled, the kick message)
+//! before its first await, so the answer stands whatever runs while it waits;
+//! the effects come after.
 
-use pumbo_auth_core::flow::{Entry, JoinInfo};
+use pumbo_auth_core::flow::{Effect, Entry, JoinInfo};
 use pumbo_common::clock::now_ms;
 use pumbo_common::id::{is_authenticated_profile, strip_port};
 
 use super::api::{
-    self, AsyncPlayerPreLoginEvent, BlockBreakEvent, BlockPlaceEvent, EntityDamageEvent, EventData, EventHandler,
-    InventoryClickEvent, InventoryCreativeEvent, Player, PlayerChatEvent, PlayerCommandSendEvent, PlayerDropItemEvent,
-    PlayerInteractEntityEvent, PlayerInteractEvent, PlayerItemConsumeEvent, PlayerItemHeldEvent, PlayerJoinEvent,
-    PlayerLeaveEvent, PlayerMoveEvent, PlayerSwapHandsEvent, Server,
+    self, AsyncPlayerPreLoginEvent, BlockBreakEvent, BlockPlaceEvent, EntityDamageEvent, EventHandler, EventRef,
+    InventoryClickEvent, InventoryCreativeEvent, Player, PlayerChatEvent, PlayerCommandPreprocessEvent,
+    PlayerDropItemEvent, PlayerInteractEntityEvent, PlayerInteractEvent, PlayerItemConsumeEvent, PlayerItemHeldEvent,
+    PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent, PlayerSwapHandsEvent, Server,
 };
 use super::effects::{self, apply};
 use super::state;
@@ -17,31 +21,27 @@ use super::state;
 pub struct PreLogin;
 
 impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
-    fn handle(
-        &self,
-        server: Server,
-        mut e: EventData<AsyncPlayerPreLoginEvent>,
-    ) -> EventData<AsyncPlayerPreLoginEvent> {
-        let name = e.player_name.clone();
-        let uuid = e.player_uuid.clone();
+    async fn handle(&self, server: Server, event: EventRef<'_, AsyncPlayerPreLoginEvent>) {
+        let Ok(e) = event.get() else { return };
         let ip = strip_port(&e.ip_address);
-        let online = api::api_uuid(&uuid)
-            .and_then(|u| server.get_player_by_uuid(u))
-            .or_else(|| server.get_player_by_name(&name))
+        let online = api::player_by_uuid(&server, &e.player_uuid)
+            .or_else(|| server.get_player_by_name(&e.player_name))
             .map(|p| api::uuid_of(&p));
-        let result = state::with(|rt| rt.auth.pre_login(&name, &uuid, &ip, online.as_deref(), now_ms()));
-        let Some((entry, fx)) = result else {
-            // Busy (a nested call): refusing is the safe answer for a login plugin.
-            e.cancelled = true;
-            e.kick_message = api::component(&state::busy().join);
-            return e;
+        let result =
+            state::with(|rt| rt.auth.pre_login(&e.player_name, &e.player_uuid, &ip, online.as_deref(), now_ms()));
+        let (refusal, fx) = match result {
+            // Not loaded or taken: refusing is the safe answer for a login plugin.
+            None => (Some(state::busy().join), Vec::new()),
+            Some((Entry::Refuse(screen), fx)) => (Some(screen), fx),
+            Some((Entry::Allow, fx)) => (None, fx),
         };
-        apply(&server, None, fx);
-        if let Entry::Refuse(screen) = entry {
-            e.cancelled = true;
-            e.kick_message = api::component(&screen);
+        if let Some(screen) = refusal {
+            let _ = event.update(|e| {
+                e.cancelled = true;
+                e.kick_message = api::component(&screen);
+            });
         }
-        e
+        apply(&server, None, fx).await;
     }
 }
 
@@ -52,7 +52,8 @@ fn signed_skin(player: &Player) -> bool {
 pub struct Join;
 
 impl EventHandler<PlayerJoinEvent> for Join {
-    fn handle(&self, server: Server, e: EventData<PlayerJoinEvent>) -> EventData<PlayerJoinEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerJoinEvent>) {
+        let Ok(e) = event.get() else { return };
         let player = &e.player;
         let uuid = api::uuid_of(player);
         let info = JoinInfo {
@@ -62,8 +63,8 @@ impl EventHandler<PlayerJoinEvent> for Join {
             authenticated: is_authenticated_profile(&uuid, signed_skin(player)),
             locale: None,
         };
-        // Asked before the state is taken (the answer is a host call).
-        let filter = effects::filter_holding(&uuid);
+        // Asked before the state is taken: the answer is awaited.
+        let filter = effects::filter_holding(&uuid).await;
         let entity = api::entity_id(player);
         let result = state::with(|rt| {
             rt.entities.insert(entity, uuid.clone());
@@ -71,95 +72,90 @@ impl EventHandler<PlayerJoinEvent> for Join {
             (held, rt.auth.join(info, filter, now_ms()))
         });
         let Some((held, fx)) = result else {
-            api::kick(player, &state::busy().join);
-            return e;
+            api::kick(player, &state::busy().join).await;
+            return;
         };
         // Players held right now stay hidden from the newcomer too.
         for h in held {
-            if let Some(other) = api::api_uuid(&h).and_then(|u| server.get_player_by_uuid(u)) {
+            if let Some(other) = api::player_by_uuid(&server, &h) {
                 player.hide_player(other);
             }
         }
-        apply(&server, Some(player), fx);
-        e
+        apply(&server, Some(player), fx).await;
     }
 }
 
 pub struct Leave;
 
 impl EventHandler<PlayerLeaveEvent> for Leave {
-    fn handle(&self, server: Server, e: EventData<PlayerLeaveEvent>) -> EventData<PlayerLeaveEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerLeaveEvent>) {
+        let Ok(e) = event.get() else { return };
         let uuid = api::uuid_of(&e.player);
         state::with(|rt| {
             rt.entities.retain(|_, u| *u != uuid);
             rt.auth.leave(&uuid);
         });
-        apply(&server, Some(&e.player), vec![pumbo_auth_core::flow::Effect::Bossbar(uuid, None)]);
-        e
+        apply(&server, Some(&e.player), vec![Effect::Bossbar(uuid, None)]).await;
     }
 }
 
 pub struct Move;
 
 impl EventHandler<PlayerMoveEvent> for Move {
-    fn handle(&self, server: Server, e: EventData<PlayerMoveEvent>) -> EventData<PlayerMoveEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerMoveEvent>) {
+        let Ok(e) = event.get() else { return };
         let uuid = api::uuid_of(&e.player);
         let (x, y, z) = e.to_position;
         let fx = state::with(|rt| rt.auth.moved(&uuid, x, y, z)).unwrap_or_default();
-        apply(&server, Some(&e.player), fx);
-        e
+        apply(&server, Some(&e.player), fx).await;
     }
 }
 
 pub struct Chat;
 
 impl EventHandler<PlayerChatEvent> for Chat {
-    fn handle(&self, server: Server, mut e: EventData<PlayerChatEvent>) -> EventData<PlayerChatEvent> {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerChatEvent>) {
+        let Ok(e) = event.get() else { return };
         let uuid = api::uuid_of(&e.player);
-        let Some((cancel, fx)) = state::with(|rt| rt.auth.chat(&uuid)) else {
-            e.cancelled = true;
-            return e;
-        };
+        // A cancelled message is neither sent nor written to the server log;
+        // with the state not loaded or taken, it is cancelled too.
+        let (cancel, fx) = state::with(|rt| rt.auth.chat(&uuid)).unwrap_or((true, Vec::new()));
         if cancel {
-            // A cancelled message is neither sent nor written to the server log.
-            e.cancelled = true;
+            let _ = event.update(|e| e.cancelled = true);
         }
-        apply(&server, Some(&e.player), fx);
-        e
+        apply(&server, Some(&e.player), fx).await;
     }
 }
 
-pub struct CommandSend;
+/// A command a player typed, before the server runs it.
+pub struct PlayerCommand;
 
-impl EventHandler<PlayerCommandSendEvent> for CommandSend {
-    fn handle(&self, server: Server, mut e: EventData<PlayerCommandSendEvent>) -> EventData<PlayerCommandSendEvent> {
+impl EventHandler<PlayerCommandPreprocessEvent> for PlayerCommand {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerCommandPreprocessEvent>) {
+        let Ok(e) = event.get() else { return };
         let uuid = api::uuid_of(&e.player);
-        let line = e.command.clone();
-        let Some((cancel, fx)) = state::with(|rt| rt.auth.command(&uuid, &line, now_ms())) else {
-            // Busy: never let a command with a password reach the server log.
-            e.cancelled = true;
-            return e;
-        };
+        // Cancelled commands are not run and not written to the server log;
+        // with the state not loaded or taken, a command with a password must
+        // not get there either.
+        let (cancel, fx) = state::with(|rt| rt.auth.command(&uuid, &e.command, now_ms())).unwrap_or((true, Vec::new()));
         if cancel {
-            // Cancelled commands are not run and not written to the server log.
-            e.cancelled = true;
+            let _ = event.update(|e| e.cancelled = true);
         }
-        apply(&server, Some(&e.player), fx);
-        e
+        apply(&server, Some(&e.player), fx).await;
     }
 }
 
 pub struct Damage;
 
 impl EventHandler<EntityDamageEvent> for Damage {
-    fn handle(&self, _server: Server, mut e: EventData<EntityDamageEvent>) -> EventData<EntityDamageEvent> {
+    async fn handle(&self, _server: Server, event: EventRef<'_, EntityDamageEvent>) {
+        let Ok(e) = event.get() else { return };
         // Only players this plugin holds right now, matched by the entity id of
         // their current connection.
         let held = state::with(|rt| rt.entities.get(&e.entity_id).is_some_and(|u| rt.auth.is_held(u))).unwrap_or(false);
         if held {
-            e.cancelled = true;
+            let _ = event.update(|e| e.cancelled = true);
         }
-        e
     }
 }
 
@@ -174,11 +170,10 @@ macro_rules! block_held {
         pub struct $name;
 
         impl EventHandler<$event> for $name {
-            fn handle(&self, _server: Server, mut e: EventData<$event>) -> EventData<$event> {
-                if held(&e.player) {
-                    e.cancelled = true;
+            async fn handle(&self, _server: Server, event: EventRef<'_, $event>) {
+                if event.get().is_ok_and(|e| held(&e.player)) {
+                    let _ = event.update(|e| e.cancelled = true);
                 }
-                e
             }
         }
     )*};
@@ -199,10 +194,9 @@ block_held!(
 pub struct Break;
 
 impl EventHandler<BlockBreakEvent> for Break {
-    fn handle(&self, _server: Server, mut e: EventData<BlockBreakEvent>) -> EventData<BlockBreakEvent> {
-        if e.player.as_ref().is_some_and(held) {
-            e.cancelled = true;
+    async fn handle(&self, _server: Server, event: EventRef<'_, BlockBreakEvent>) {
+        if event.get().is_ok_and(|e| e.player.as_ref().is_some_and(held)) {
+            let _ = event.update(|e| e.cancelled = true);
         }
-        e
     }
 }
