@@ -45,7 +45,7 @@ impl EventHandler<AsyncPlayerPreLoginEvent> for PreLogin {
     }
 }
 
-fn signed_skin(player: &Player) -> bool {
+pub(super) fn signed_skin(player: &Player) -> bool {
     player.get_skin().is_some_and(|s| s.signature.is_some())
 }
 
@@ -95,6 +95,8 @@ impl EventHandler<PlayerLeaveEvent> for Leave {
             rt.entities.retain(|_, u| *u != uuid);
             rt.auth.leave(&uuid);
         });
+        // Pumpkin reads the level again at the next join.
+        state::with_levels(|m| m.remove(&uuid));
         apply(&server, Some(&e.player), vec![Effect::Bossbar(uuid, None)]).await;
     }
 }
@@ -152,16 +154,19 @@ impl EventHandler<EntityDamageEvent> for Damage {
         let Ok(e) = event.get() else { return };
         // Only players this plugin holds right now, matched by the entity id of
         // their current connection.
-        let held = state::with(|rt| rt.entities.get(&e.entity_id).is_some_and(|u| rt.auth.is_held(u))).unwrap_or(false);
+        // With the state taken the damage is cancelled, as for a held player.
+        let held = state::with(|rt| rt.entities.get(&e.entity_id).is_some_and(|u| rt.auth.is_held(u))).unwrap_or(true);
         if held {
             let _ = event.update(|e| e.cancelled = true);
         }
     }
 }
 
+/// Whether an action of the player is cancelled: they are held, or the state
+/// is taken (then nobody is checked, so nobody acts).
 fn held(player: &Player) -> bool {
     let uuid = api::uuid_of(player);
-    state::with(|rt| rt.auth.is_held(&uuid)).unwrap_or(false)
+    state::with(|rt| rt.auth.is_held(&uuid)).unwrap_or(true)
 }
 
 /// Handlers that cancel an action of a held player.

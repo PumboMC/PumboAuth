@@ -106,14 +106,30 @@ fn visible(server: &Server, player: &Player, show: bool) {
     }
 }
 
-/// Holds a player: dark screen, hidden from everybody else.
+/// Holds a player: dark screen, asked to be hidden from everybody else, and
+/// permission level 0 until the login (the level from before comes back with
+/// [`release`]; Pumpkin itself reads it again at the next join).
 pub async fn hold(server: &Server, player: &Player) {
+    let uuid = uuid_of(player);
+    let level = player.get_permission_level();
+    let first = super::state::with_levels(|m| {
+        let first = !m.contains_key(&uuid);
+        m.entry(uuid).or_insert(level);
+        first
+    });
+    if first == Some(true) {
+        player.set_permission_level(PermissionLevel::Zero).await;
+    }
     blind(player, true).await;
     visible(server, player, false);
 }
 
 /// Undoes [`hold`].
 pub async fn release(server: &Server, player: &Player) {
+    let uuid = uuid_of(player);
+    if let Some(Some(level)) = super::state::with_levels(|m| m.remove(&uuid)) {
+        player.set_permission_level(level).await;
+    }
     blind(player, false).await;
     visible(server, player, true);
 }

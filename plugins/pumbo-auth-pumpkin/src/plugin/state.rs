@@ -23,7 +23,7 @@ use std::sync::{Arc, Mutex};
 use pumbo_auth_core::flow::Auth;
 use pumbo_auth_core::look::Busy;
 
-use super::api::BossBar;
+use super::api::{BossBar, PermissionLevel};
 
 pub struct Rt {
     pub dir: String,
@@ -39,6 +39,10 @@ static BUSY: Mutex<Option<Busy>> = Mutex::new(None);
 /// them are host calls. Shared handles, so a bar call is awaited with the map
 /// released.
 static BARS: Mutex<BTreeMap<String, Arc<BossBar>>> = Mutex::new(BTreeMap::new());
+/// The permission level of each held player from before the hold: held players
+/// have level 0, so an operator's name gives no operator packets (game mode,
+/// game rules) before the login.
+static LEVELS: Mutex<BTreeMap<String, PermissionLevel>> = Mutex::new(BTreeMap::new());
 
 /// Keeps the busy texts of the current messages (at load and reload).
 pub fn set_busy(busy: Busy) {
@@ -72,4 +76,8 @@ pub fn with<R>(f: impl FnOnce(&mut Rt) -> R) -> Option<R> {
 
 pub fn with_bars<R>(f: impl FnOnce(&mut BTreeMap<String, Arc<BossBar>>) -> R) -> Option<R> {
     BARS.try_lock().ok().map(|mut g| f(&mut g))
+}
+
+pub fn with_levels<R>(f: impl FnOnce(&mut BTreeMap<String, PermissionLevel>) -> R) -> Option<R> {
+    LEVELS.try_lock().ok().map(|mut g| f(&mut g))
 }

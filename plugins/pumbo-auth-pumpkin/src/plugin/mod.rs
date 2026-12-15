@@ -10,7 +10,7 @@ use std::collections::HashMap;
 use std::sync::atomic::{AtomicU64, Ordering};
 
 use pumbo_auth_core::commands::{reloaded, tree};
-use pumbo_auth_core::flow::{Auth, PLAYER_COMMANDS};
+use pumbo_auth_core::flow::{Auth, JoinInfo, PLAYER_COMMANDS};
 use pumbo_common::clock::now_ms;
 use pumbo_common::config::{self, Warning};
 use pumbo_common::gate::{self, Hold};
@@ -31,12 +31,19 @@ use crate::{BUNDLES, PLUGIN_NAME, pumpkin_node};
 /// PumboFilter is asked about waiting players every this many ticks.
 const FILTER_POLL_TICKS: u64 = 5;
 
-fn load_config(dir: &str) -> (Config, Vec<Warning>) {
-    let (text, warning) = config::read_or_create(&format!("{dir}/config.yml"), TEMPLATE);
-    let (cfg, mut warnings) = config::load::<Config>(&text);
-    warnings.extend(warning);
+/// `config.yml` of the data folder, written at the first start and updated
+/// while nobody edits it. A file that does not load is replaced by the last one
+/// that did (`config.last-good.yml`); without one the error comes back and
+/// logins stay closed, since the defaults may allow what the admin turned off.
+fn load_config(dir: &str) -> (Config, Vec<Warning>, Option<String>) {
+    let (_, written) = config::read_or_create(&format!("{dir}/config.yml"), TEMPLATE);
+    let (cfg, mut warnings, error) = match config::load_with_last_good::<Config>(dir, dir) {
+        Ok((cfg, w)) => (cfg, w, None),
+        Err(e) => (Config::default(), Vec::new(), Some(e)),
+    };
+    warnings.extend(written);
     warnings.extend(config::old_files(dir));
-    (cfg, warnings)
+    (cfg, warnings, error)
 }
 
 fn load_lang(dir: &str, code: &str) -> (Lang, Vec<Warning>) {
@@ -52,7 +59,11 @@ fn load_lang(dir: &str, code: &str) -> (Lang, Vec<Warning>) {
 /// `/pumboauth reload`: config and messages (the database stays; `commands`
 /// changes after a restart).
 fn reload(rt: &mut state::Rt) -> Text {
-    let (cfg, mut warnings) = load_config(&rt.dir);
+    let (cfg, mut warnings, error) = load_config(&rt.dir);
+    if let Some(e) = error {
+        api::warn(&format!("PumboAuth: reload refused, the current settings stay: {e}"));
+        return style::error(&rt.auth.lang, "command-reload-failed", &Args::new().arg(style::value(&e)));
+    }
     let (lang, more) = load_lang(&rt.dir, &cfg.language);
     warnings.extend(more);
     if let Some(w) = warnings.iter().find(|w| w.fatal) {
@@ -67,6 +78,7 @@ fn reload(rt: &mut state::Rt) -> Text {
     }
     rt.auth.look = crate::look(&cfg.colors, rt.auth.admin_names.get(1..).unwrap_or_default());
     rt.auth.reload(cfg.settings(), lang);
+    rt.auth.config_error = None;
     state::set_busy(pumbo_auth_core::look::Busy::new(&rt.auth.look, &rt.auth.lang));
     reloaded(&rt.auth, warnings.len())
 }
@@ -93,9 +105,12 @@ impl Plugin for PumboAuth {
     }
 
     async fn on_load(&self, context: Context) -> Result<(), String> {
+        // A panic stops the plugin for good and Pumpkin then lets everyone in:
+        // at least the log says where.
+        pumbo_common::panic::install(|m| api::error(&format!("PumboAuth: {m}")));
         let dir = context.get_data_folder();
         let _ = std::fs::create_dir_all(format!("{dir}/lang"));
-        let (cfg, mut warnings) = load_config(&dir);
+        let (cfg, mut warnings, error) = load_config(&dir);
         let (lang, more) = load_lang(&dir, &cfg.language);
         warnings.extend(more);
         for w in &warnings {
@@ -111,20 +126,34 @@ impl Plugin for PumboAuth {
         if let Some(why) = &auth.store_error {
             api::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
         }
+        if let Some(why) = &error {
+            api::error(&format!("PumboAuth: nobody can log in until config.yml loads: {why}"));
+        }
+        auth.config_error = error;
         let admin_names: Vec<String> = std::iter::once(crate::PLUGIN_NAME.to_string()).chain(aliases).collect();
         auth.admin_names = admin_names.clone();
 
-        // Players already online (a reload of the plugin) are logged in: the
-        // ones who were not were disconnected when the plugin was unloaded.
+        // Players already online (a reload of the plugin): who was logged in
+        // stays logged in, the others join again and are held (the unload
+        // could only release them).
         let server = context.get_server();
         let mut entities = HashMap::new();
+        let mut online = Vec::new();
         for p in server.get_all_players() {
             let uuid = api::uuid_of(&p);
             entities.insert(api::entity_id(&p), uuid.clone());
-            auth.adopt(&uuid, &p.get_name(), &pumbo_common::id::strip_port(&p.get_ip()));
+            online.push(JoinInfo {
+                authenticated: pumbo_common::id::is_authenticated_profile(&uuid, events::signed_skin(&p)),
+                uuid,
+                name: p.get_name(),
+                ip: pumbo_common::id::strip_port(&p.get_ip()),
+                locale: None,
+            });
         }
         state::set_busy(pumbo_auth_core::look::Busy::new(&auth.look, &auth.lang));
         state::install(state::Rt { dir, auth, entities });
+        let fx = state::with(|rt| rt.auth.loaded(online, now_ms())).unwrap_or_default();
+        effects::apply(&server, None, fx).await;
 
         // A second registration of the same node (after a reload) is an error
         // in Pumpkin; the node is there either way.
