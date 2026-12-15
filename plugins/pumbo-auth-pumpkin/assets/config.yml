@@ -6,6 +6,7 @@
 # ══════════════════════════════════════════════════════════════
 
 language: en                 # en | pl  (files in lang/)
+per-player-language: true    # use the client's language when a file exists
 
 
 # ── Login and registration ────────────────────────────────────

@@ -56,6 +56,36 @@ fn load_lang(dir: &str, code: &str) -> (Lang, Vec<Warning>) {
     (lang, warnings)
 }
 
+/// The other languages for players whose game uses one of them: the built-in
+/// ones and every `lang/<code>.yml`, each with its file over the built-in texts.
+fn load_others(dir: &str, cfg: &Config) -> (Vec<Lang>, Vec<Warning>) {
+    let mut warnings = Vec::new();
+    if !cfg.per_player_language {
+        return (Vec::new(), warnings);
+    }
+    let mut codes: Vec<String> = Lang::builtin_codes(&BUNDLES).iter().map(|c| (*c).to_string()).collect();
+    if let Ok(entries) = std::fs::read_dir(format!("{dir}/lang")) {
+        for e in entries.flatten() {
+            if let Some(code) = e.file_name().to_string_lossy().strip_suffix(".yml") {
+                codes.push(code.to_string());
+            }
+        }
+    }
+    codes.retain(|c| *c != cfg.language);
+    codes.sort();
+    codes.dedup();
+    let others = codes
+        .iter()
+        .map(|code| {
+            let user = std::fs::read_to_string(format!("{dir}/lang/{code}.yml")).ok();
+            let (lang, w) = Lang::load(&BUNDLES, code, user.as_deref());
+            warnings.extend(w.into_iter().map(|w| Warning { message: format!("lang/{code}.yml: {}", w.message), ..w }));
+            lang
+        })
+        .collect();
+    (others, warnings)
+}
+
 /// `/pumboauth reload`: config and messages (the database stays; `commands`
 /// changes after a restart).
 fn reload(rt: &mut state::Rt) -> Text {
@@ -65,6 +95,8 @@ fn reload(rt: &mut state::Rt) -> Text {
         return style::error(&rt.auth.lang, "command-reload-failed", &Args::new().arg(style::value(&e)));
     }
     let (lang, more) = load_lang(&rt.dir, &cfg.language);
+    warnings.extend(more);
+    let (others, more) = load_others(&rt.dir, &cfg);
     warnings.extend(more);
     if let Some(w) = warnings.iter().find(|w| w.fatal) {
         api::warn(&format!("PumboAuth: reload refused, the current settings stay: {w}"));
@@ -78,6 +110,7 @@ fn reload(rt: &mut state::Rt) -> Text {
     }
     rt.auth.look = crate::look(&cfg.colors, rt.auth.admin_names.get(1..).unwrap_or_default());
     rt.auth.reload(cfg.settings(), lang);
+    rt.auth.others = others;
     rt.auth.config_error = None;
     state::set_busy(pumbo_auth_core::look::Busy::new(&rt.auth.look, &rt.auth.lang));
     reloaded(&rt.auth, warnings.len())
@@ -113,6 +146,8 @@ impl Plugin for PumboAuth {
         let (cfg, mut warnings, error) = load_config(&dir);
         let (lang, more) = load_lang(&dir, &cfg.language);
         warnings.extend(more);
+        let (others, more) = load_others(&dir, &cfg);
+        warnings.extend(more);
         for w in &warnings {
             api::warn(&format!("PumboAuth: config: {w}"));
         }
@@ -122,6 +157,7 @@ impl Plugin for PumboAuth {
         }
         let store = Store::open(format!("{dir}/auth.redb"));
         let mut auth = Auth::new(cfg.settings(), lang, store);
+        auth.others = others;
         auth.look = crate::look(&cfg.colors, &aliases);
         if let Some(why) = &auth.store_error {
             api::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
@@ -147,7 +183,7 @@ impl Plugin for PumboAuth {
                 uuid,
                 name: p.get_name(),
                 ip: pumbo_common::id::strip_port(&p.get_ip()),
-                locale: None,
+                locale: Some(p.get_locale()),
             });
         }
         state::set_busy(pumbo_auth_core::look::Busy::new(&auth.look, &auth.lang));
@@ -208,6 +244,7 @@ impl Plugin for PumboAuth {
         context.register_event_handler::<api::PlayerJoinEvent, _>(events::Join, EventPriority::Highest, true);
         context.register_event_handler::<api::PlayerLeaveEvent, _>(events::Leave, EventPriority::Highest, true);
         context.register_event_handler::<api::PlayerMoveEvent, _>(events::Move, EventPriority::Normal, false);
+        context.register_event_handler::<api::PlayerLocaleChangeEvent, _>(events::Locale, EventPriority::Normal, false);
         context.register_event_handler::<api::PlayerChatEvent, _>(events::Chat, EventPriority::Highest, true);
         context.register_event_handler::<api::PlayerCommandPreprocessEvent, _>(
             events::PlayerCommand,

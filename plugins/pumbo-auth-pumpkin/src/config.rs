@@ -17,6 +17,8 @@ pub const TEMPLATE: &str = include_str!("../assets/config.yml");
 #[serde(default, rename_all = "kebab-case")]
 pub struct Config {
     pub language: String,
+    /// Messages in the language of each player's game, when PumboAuth has it.
+    pub per_player_language: bool,
     pub commands: CommandsCfg,
     /// PumboAuth's colours in chat.
     pub colors: Colors,
@@ -51,6 +53,7 @@ impl Default for Config {
         let s = AuthSettings::default();
         Self {
             language: "en".into(),
+            per_player_language: true,
             commands: CommandsCfg::default(),
             colors: Colors::default(),
             auth: s.auth,

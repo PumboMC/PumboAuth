@@ -13,7 +13,7 @@ use super::api::{
     self, AsyncPlayerPreLoginEvent, BlockBreakEvent, BlockPlaceEvent, EntityDamageEvent, EventHandler, EventRef,
     InventoryClickEvent, InventoryCreativeEvent, Player, PlayerChatEvent, PlayerCommandPreprocessEvent,
     PlayerDropItemEvent, PlayerInteractEntityEvent, PlayerInteractEvent, PlayerItemConsumeEvent, PlayerItemHeldEvent,
-    PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent, PlayerSwapHandsEvent, Server,
+    PlayerJoinEvent, PlayerLeaveEvent, PlayerLocaleChangeEvent, PlayerMoveEvent, PlayerSwapHandsEvent, Server,
 };
 use super::effects::{self, apply};
 use super::state;
@@ -61,7 +61,7 @@ impl EventHandler<PlayerJoinEvent> for Join {
             name: player.get_name(),
             ip: strip_port(&player.get_ip()),
             authenticated: is_authenticated_profile(&uuid, signed_skin(player)),
-            locale: None,
+            locale: Some(player.get_locale()),
         };
         // Asked before the state is taken: the answer is awaited.
         let filter = effects::filter_holding(&uuid).await;
@@ -109,6 +109,18 @@ impl EventHandler<PlayerMoveEvent> for Move {
         let uuid = api::uuid_of(&e.player);
         let (x, y, z) = e.to_position;
         let fx = state::with(|rt| rt.auth.moved(&uuid, x, y, z)).unwrap_or_default();
+        apply(&server, Some(&e.player), fx).await;
+    }
+}
+
+/// The game's language changed: PumboAuth's messages follow it.
+pub struct Locale;
+
+impl EventHandler<PlayerLocaleChangeEvent> for Locale {
+    async fn handle(&self, server: Server, event: EventRef<'_, PlayerLocaleChangeEvent>) {
+        let Ok(e) = event.get() else { return };
+        let uuid = api::uuid_of(&e.player);
+        let fx = state::with(|rt| rt.auth.set_locale(&uuid, Some(&e.new_locale), now_ms())).unwrap_or_default();
         apply(&server, Some(&e.player), fx).await;
     }
 }

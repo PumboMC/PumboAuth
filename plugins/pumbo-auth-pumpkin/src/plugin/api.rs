@@ -17,7 +17,7 @@ pub use pumpkin_plugin_api::events::{
     AsyncPlayerPreLoginEvent, BlockBreakEvent, BlockPlaceEvent, EntityDamageEvent, EventHandler, EventPriority,
     EventRef, InventoryClickEvent, InventoryCreativeEvent, PlayerChatEvent, PlayerCommandPreprocessEvent,
     PlayerDropItemEvent, PlayerInteractEntityEvent, PlayerInteractEvent, PlayerItemConsumeEvent, PlayerItemHeldEvent,
-    PlayerJoinEvent, PlayerLeaveEvent, PlayerMoveEvent, PlayerSwapHandsEvent,
+    PlayerJoinEvent, PlayerLeaveEvent, PlayerLocaleChangeEvent, PlayerMoveEvent, PlayerSwapHandsEvent,
 };
 pub use pumpkin_plugin_api::java_packets::{CRemoveMobEffect, CUpdateMobEffect, ClientboundPacket};
 pub use pumpkin_plugin_api::logging::{LogLevel, log};
