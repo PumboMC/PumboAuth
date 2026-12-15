@@ -1,6 +1,8 @@
 //! `/pumboauth` (alias `/auth`) and its subcommands (permissions
 //! `pumbo.auth.<action>`).
 
+use std::time::Duration;
+
 use pumbo_common::command::{Commands, Dispatch, Sub};
 use pumbo_common::help::{Entry, Help};
 use pumbo_common::rich::{Line, Segment, Text};
@@ -18,6 +20,7 @@ use crate::store::{Account, Counter};
 pub enum Action {
     Reload,
     Stats,
+    Info,
     ForceRegister,
     ForceChangePassword,
     Unregister,
@@ -50,6 +53,7 @@ fn tree_at(root: &str) -> Commands<Action> {
         .short_alias(format!("/{ALIAS}"))
         .with(Sub::new("reload", "reload", Action::Reload).description("help-reload"))
         .with(Sub::new("stats", "stats", Action::Stats).description("help-stats"))
+        .with(sub("info", Action::Info, "<player>", 1))
         .with(sub("forceregister", Action::ForceRegister, "<player> <password>", 2))
         .with(sub("forcechangepassword", Action::ForceChangePassword, "<player> <password>", 2))
         .with(sub("unregister", Action::Unregister, "<player>", 1))
@@ -65,6 +69,7 @@ fn tree_at(root: &str) -> Commands<Action> {
 
 fn help_key(name: &str) -> &'static str {
     match name {
+        "info" => "help-info",
         "forceregister" => "help-forceregister",
         "forcechangepassword" => "help-forcechangepassword",
         "unregister" => "help-unregister",
@@ -80,6 +85,7 @@ fn help_key(name: &str) -> &'static str {
 
 fn details_key(name: &str) -> &'static str {
     match name {
+        "info" => "help-info-details",
         "forceregister" => "help-forceregister-details",
         "forcechangepassword" => "help-forcechangepassword-details",
         "unregister" => "help-unregister-details",
@@ -189,6 +195,7 @@ fn answer(auth: &mut Auth, sender: &Sender, args: &[String], platform: &str, now
                     Vec::new(),
                 ),
                 Action::Stats => Outcome::Reply(stats(auth), Vec::new()),
+                Action::Info => info(auth, &nick, now),
                 Action::Import => {
                     if !auth.cfg.import.enabled {
                         return fail(auth, "admin-import-disabled", &Args::new());
@@ -365,6 +372,54 @@ pub fn import(auth: &Auth, text: &str, now: u64) -> Text {
 pub fn players_only(auth: &Auth) -> Text {
     let reply = style::error(&auth.lang, "command-players-only", &Args::new());
     auth.look.reply(&auth.lang, true, reply)
+}
+
+/// `info <player>`: the account in a panel, for helping a player who cannot
+/// log in.
+fn info(auth: &Auth, nick: &str, now: u64) -> Outcome {
+    let Some(store) = auth.accounts() else { return db_error(auth, "no database") };
+    let acc = match store.account(nick) {
+        Ok(Some(a)) => a,
+        Ok(None) => return fail(auth, "admin-no-account", &Args::new().arg(style::value(nick))),
+        Err(e) => return db_error(auth, e),
+    };
+    let (lang, ui, a) = (&auth.lang, &auth.look.ui, &auth.cfg.auth);
+    let value = |s: String| Line::from(Segment::colored(s, style::VALUE));
+    let field = |key: &str, s: String| ui.field(&lang.get(key), value(s));
+    let when = |ms: u64| {
+        if ms == 0 {
+            lang.get("info-never")
+        } else {
+            let ago = Duration::from_millis(now.saturating_sub(ms).max(1000));
+            lang.format("info-ago", &Args::new().arg(pumbo_common::time::format_duration_coarse(ago, 2)))
+        }
+    };
+    let two_factor = if acc.totp_secret.is_some() {
+        lang.format("info-2fa-on", &Args::new().arg(acc.recovery.len()))
+    } else {
+        lang.get("info-2fa-off")
+    };
+    let now_state = match auth.online_uuid(&acc.name) {
+        Some(u) if auth.is_held(&u) => "info-at-prompt",
+        Some(_) => "info-online",
+        None => "info-offline",
+    };
+    let failures = store.failures(Counter::Account, &acc.name, now, a.account_window_ms()).unwrap_or(0);
+    let mut wrong = lang.format("info-wrong", &Args::new().arg(failures).arg(a.account_bruteforce_max));
+    if a.account_bruteforce_max > 0 && failures >= a.account_bruteforce_max {
+        wrong = format!("{wrong}, {}", lang.get("info-locked"));
+    }
+    let rows = vec![
+        field("info-label-kind", lang.get(if acc.premium { "info-premium" } else { "info-password" })),
+        field("info-label-2fa", two_factor),
+        field("info-label-now", lang.get(now_state)),
+        field("info-label-registered", when(acc.reg_time)),
+        field("info-label-last-login", when(acc.last_login)),
+        field("info-label-address", acc.last_ip.clone().unwrap_or_else(|| "-".into())),
+        field("info-label-wrong", wrong),
+    ];
+    let title = lang.format("info-title", &Args::new().arg(&acc.name));
+    Outcome::Reply(ui.panel(Line::from(Segment::colored(title, ui.palette.light)), rows, Line::new()), Vec::new())
 }
 
 /// `stats`: a panel of eight fields, the database with a dot of its state.

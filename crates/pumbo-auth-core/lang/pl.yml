@@ -91,6 +91,8 @@ premium-not-pending: Zacznij od {0}
 help-section: Admin
 help-reload: Przeładuj config i komunikaty
 help-stats: Logowania, konta i gracze
+help-info: Pokaż konto
+help-info-details: "Premium czy hasło, logowanie dwuetapowe, ostatnie logowanie{nl}i adres, złe hasła. Dla gracza, który nie może się zalogować."
 help-forceregister: Załóż konto
 help-forceregister-details: "Gracz loguje się potem tym hasłem.{nl}Przykład: /pa forceregister Steve tajne123"
 help-forcechangepassword: Ustaw hasło
@@ -128,6 +130,25 @@ admin-imported: "Zaimportowano kont: {0}, pominięto istniejących: {1}, złych 
 admin-import-disabled: Import jest wyłączony w configu.
 admin-file-name: "Zła nazwa pliku {0}: użyj pliku z folderu danych wtyczki."
 admin-file-error: "Nie da się odczytać {0}: {1}"
+info-title: "Konto {0}"
+info-label-kind: Logowanie
+info-label-2fa: Dwuetapowe
+info-label-now: Teraz
+info-label-registered: Założone
+info-label-last-login: Ostatnio
+info-label-address: Ostatni adres
+info-label-wrong: Złe hasła
+info-password: hasłem
+info-premium: premium
+info-2fa-on: "włączone, kodów zapasowych: {0}"
+info-2fa-off: wyłączone
+info-online: zalogowany
+info-at-prompt: przy logowaniu
+info-offline: poza serwerem
+info-never: nigdy
+info-ago: "{0} temu"
+info-wrong: "{0} z {1}"
+info-locked: zablokowane
 stats-title: Statystyki
 stats-label-online: Logują się teraz
 stats-online-of: "{0} z {1} graczy"

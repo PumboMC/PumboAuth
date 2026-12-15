@@ -5,7 +5,7 @@
 //! every chat message is one line of its JSON text component, other places
 //! say what they are (`title:`, `bossbar:`, `kick:`), and the console gets its
 //! plain text indented. The screens carry the numbers of the chat UI mockups
-//! (A1-A7, S2, S4). Random keys and codes are replaced by fixed ones.
+//! (A1-A8, S2, S4). Random keys and codes are replaced by fixed ones.
 //! `PUMBO_SNAPSHOT_WRITE=1` writes the file anew.
 #![allow(clippy::unwrap_used, clippy::expect_used, clippy::panic, clippy::indexing_slicing)]
 
@@ -15,6 +15,7 @@ use std::path::PathBuf;
 use pumbo_auth_core::commands::{self, Outcome, Sender};
 use pumbo_auth_core::config::{AuthSettings, HashingCfg};
 use pumbo_auth_core::flow::{Auth, Effect, JoinInfo};
+use pumbo_auth_core::store::Counter;
 use pumbo_auth_core::totp;
 use pumbo_auth_pumpkin::BUNDLES;
 use pumbo_common::lang::Lang;
@@ -25,7 +26,6 @@ use pumbo_common::store::Store;
 const STEVE: &str = "0b4f1c2a-0000-3000-8000-000000000001";
 const PREMIUM: &str = "069a79f4-44e9-4726-a5be-fca90e38aaf5";
 const T0: u64 = 1_800_000_000_000;
-const PLATFORM: &str = "Pumpkin 0.2.2 (MC 26.3)";
 const KEY: &str = "JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP";
 const CODES: [&str; 8] =
     ["4k7q-m2xd", "9tbn-h3lp", "w6rc-8yfa", "a2b3-c4d5", "e6f7-g8h9", "j2k3-m4n5", "p6q7-r8s9", "t2u3-v4w5"];
@@ -121,7 +121,7 @@ fn join(name: &str, uuid: &str, premium: bool) -> JoinInfo {
 fn run(a: &mut Auth, console: bool, allowed: &dyn Fn(&str) -> bool, line: &str) -> Text {
     let args: Vec<String> = line.split_whitespace().map(String::from).collect();
     let sender = Sender { console, allowed };
-    match commands::run(a, &sender, &args, PLATFORM, T0) {
+    match commands::run(a, &sender, &args, &pumbo_auth_pumpkin::platform(), T0) {
         Outcome::Reply(t, _) => t,
         Outcome::Reload => a.look.reply(&a.lang, console, commands::reloaded(a, 0)),
         Outcome::Import(file) => Text::parse(&format!("import {file}")),
@@ -172,6 +172,22 @@ fn admin(s: &mut Snapshot) {
     s.chat(&run(&mut a, false, &all, "stats"));
     s.screen("A7", "console", "pumboauth stats");
     s.console(&run(&mut a, true, &all, "stats"));
+
+    // A player who cannot log in: the account as the admin sees it.
+    run(&mut a, false, &all, "forceregister Alex hunter22");
+    a.join(join("Alex", "0b4f1c2a-0000-3000-8000-000000000002", false), None, T0);
+    let store = a.accounts().unwrap();
+    for i in 0..3 {
+        store.record_failure(Counter::Account, "Alex", T0 + i, 8 * 3_600_000).unwrap();
+    }
+    s.screen("A8", "admin", "/pumboauth info Alex");
+    s.chat(&run(&mut a, false, &all, "info Alex"));
+    s.screen("A8", "console", "pumboauth info Alex");
+    s.console(&run(&mut a, true, &all, "info Alex"));
+    let mut pl = auth("pl", None);
+    run(&mut pl, false, &all, "forceregister Alex hunter22");
+    s.screen("A8", "admin pl", "/pumboauth info Alex");
+    s.chat(&run(&mut pl, false, &all, "info Alex"));
 }
 
 /// A new player creates an account; a known one logs in and gets a password wrong.

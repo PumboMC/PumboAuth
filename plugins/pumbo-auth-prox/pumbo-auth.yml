@@ -27,6 +27,8 @@ placeholders:
 permissions:
   - node: pumbo.auth.stats
     description: Login statistics (/pumboauth stats)
+  - node: pumbo.auth.info
+    description: Show an account (/pumboauth info)
   - node: pumbo.auth.forceregister
     description: Register an account for a player
   - node: pumbo.auth.forcechangepassword

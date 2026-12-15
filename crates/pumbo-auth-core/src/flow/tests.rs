@@ -412,6 +412,12 @@ fn admin_commands() {
     // the next premium join claims it
     assert!(!has(&a.join(info("Notch", P, true), None, T0), |e| matches!(e, Effect::Hold(_))));
     assert!(reply(run(&mut a, &s, &args("stats"), "test", T0)).0.contains("Accounts: 1"));
+    let info = reply(run(&mut a, &s, &args("info notch"), "test", T0 + 90_000)).0;
+    assert!(
+        info.contains("Account of Notch") && info.contains("Login: premium") && info.contains("Last login: 1m 30s ago"),
+        "{info}"
+    );
+    assert!(reply(run(&mut a, &s, &args("info nobody"), "test", T0)).0.contains("nobody has no account"));
     assert_eq!(run(&mut a, &s, &args("reload"), "test", T0), Outcome::Reload);
     assert_eq!(run(&mut a, &s, &args("import authme a.csv"), "test", T0), Outcome::Import("a.csv".into()));
     assert!(reply(run(&mut a, &s, &args("import authme ../x"), "test", T0)).0.contains("Invalid file name"));

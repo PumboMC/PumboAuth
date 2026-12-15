@@ -136,6 +136,8 @@ premium-not-pending: Start with {0}
 help-section: Admin
 help-reload: Reload config and messages
 help-stats: Logins, accounts and players
+help-info: Show an account
+help-info-details: "Premium or password, two-factor login, the last login{nl}and address, wrong passwords. For a player who cannot log in."
 help-forceregister: Create an account
 help-forceregister-details: "The player then logs in with this password.{nl}Example: /pa forceregister Steve secret123"
 help-forcechangepassword: Set a password
@@ -173,6 +175,25 @@ admin-imported: Imported {0} accounts, skipped {1} existing, {2} lines were inva
 admin-import-disabled: Import is turned off in the config.
 admin-file-name: "Invalid file name {0}: use a file in the plugin data folder."
 admin-file-error: "Cannot read {0}: {1}"
+info-title: "Account of {0}"
+info-label-kind: Login
+info-label-2fa: Two-factor
+info-label-now: Now
+info-label-registered: Registered
+info-label-last-login: Last login
+info-label-address: Last address
+info-label-wrong: Wrong passwords
+info-password: password
+info-premium: premium
+info-2fa-on: "on, {0} recovery codes left"
+info-2fa-off: "off"
+info-online: logged in
+info-at-prompt: at the login prompt
+info-offline: not on the server
+info-never: never
+info-ago: "{0} ago"
+info-wrong: "{0} of {1}"
+info-locked: locked
 stats-title: Stats
 stats-label-online: Logging in now
 stats-online-of: "{0} of {1} players"
