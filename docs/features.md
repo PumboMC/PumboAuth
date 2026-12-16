@@ -7,7 +7,7 @@ PumboAuth asks players without a Mojang account to register and log in with a pa
 | 📝 | **Register** | `/register <password> <password>` creates an account. Common passwords and the nickname as a password are refused. |
 | 🔑 | **Login** | `/login <password>`. A wrong password shows the attempts left. After 3 wrong ones the player is disconnected. |
 | ⚡ | **Auto-login** | Premium players (with PumboProx, or behind a proxy that checks Mojang accounts) and players with a session go straight in, without a prompt. |
-| 👑 | **Premium** | Mojang accounts need no password. A password account can switch to premium with `/premium <password>`. On PumboProx a known name always logs in the way of its account. |
+| 👑 | **Premium** | Mojang accounts need no password. A password account can switch to premium with `/premium <password>`. On PumboProx a premium account always logs in with Mojang, and a password account played offline keeps its name when the name becomes a Mojang name. |
 | 🕒 | **Sessions** | A player who comes back from the same address within 60 minutes skips the password. `/logout` ends the session. |
 | 📱 | **Two-factor login** | TOTP codes from any authenticator app, with recovery codes. |
 | 🔒 | **Argon2id** | Passwords are stored as argon2id hashes. Imported hashes are replaced at the next login. |

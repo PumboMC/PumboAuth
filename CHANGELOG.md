@@ -12,12 +12,13 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 - Players who come from `127.0.0.1` (a proxy or tunnel that hides addresses) get no sessions and no limits per address; the log says so once.
 - A `config.yml` that does not load keeps the last one that did; without one, nobody can log in until it is fixed.
 - Accounts with two-factor login keep asking for the code when `two-factor.enabled` is off.
+- On Pumpkin, players who join while PumboAuth loads are checked like everyone else.
 
 ### Added
 
 - `/pa info <player>`: premium or password, two-factor login, the last login and address, wrong passwords.
 - On Pumpkin each player gets the messages in the language of their game (`per-player-language`).
-- On PumboProx a known name logs in the way of its account: password accounts without the Mojang check, premium accounts always with it.
+- On PumboProx premium accounts always log in with Mojang, and a password account played offline stays offline when its name becomes a Mojang name.
 - `commands.aliases` in the config: the short commands for `/pumboauth` (default `[pa, auth]`), on Pumpkin and on PumboProx; the old `commands.admin-aliases` on Pumpkin still works.
 - `colors` in the config: PumboAuth's colours in chat.
 
@@ -34,11 +35,12 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 - Switches in `config.yml` written as `yes`, `no`, `on` or `off` are read as true or false.
 - A password with a space is refused with a message instead of using its first word; a code from the app may be typed with a space.
 - At most 8 password commands per player and minute.
+- On PumboProx `/premium <password>` from an offline game asks to join again with the official launcher within 10 minutes.
 - Expired sessions and counters are removed every hour.
 
 ### Fixed
 
-- The import keeps argon2 hashes with commas, refuses cut hashes and counts every line it skips.
+- The import keeps argon2 hashes with commas, refuses cut hashes and hashes that would take minutes to check, and counts every line it skips.
 - Accounts made by an admin or an import take the letter case of their first login.
 - On PumboProx a name waiting at the login prompt no longer locks its owner out.
 - Changing the game's language during the login no longer restarts the time and the attempts.

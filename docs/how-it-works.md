@@ -56,6 +56,10 @@ On a plain Pumpkin server the same rules run in the server itself: PumboFilter (
 - Too many for one account lock its password for every other address. The owner still gets in by session, by premium and from the account's last address, so nobody can lock a player out of their own account.
 - At most 8 password commands per player and minute; hashing is the costly part of a login.
 
+## Premium on PumboProx
+
+The proxy decides who logs in with Mojang (`login.online-mode`); PumboAuth answers for names it knows. A premium account always goes to a Mojang login. A password account that its owner plays offline stays offline, also when someone buys its name at Mojang later, so the owner keeps the account and its UUID. To switch such an account to premium, the owner types `/premium <password>` and joins again with the official launcher within 10 minutes; then `/premium <password>` and `/premium confirm` finish the switch.
+
 ## Sessions and addresses
 
 A session ties the name, the address and the UUID for `sessions.ttl-minutes`. It needs each player's own address: modern forwarding of PumboProx passes it on. Players who all come from `127.0.0.1` (a proxy or tunnel on the same machine) get no sessions and no limits per address; the log says so once.

@@ -11,7 +11,7 @@ Player commands, for everyone:
 | `/changepassword <old> <new>` | `/changepass`, `/cp` | Change the password |
 | `/unregister <password>` | `/unreg` | Remove the account |
 | `/logout` | `/destroysession` | End the session |
-| `/premium <password>`, then `/premium confirm` | `/license` | Switch the account to premium login |
+| `/premium <password>`, then `/premium confirm` | `/license` | Switch the account to premium login (join with the official launcher first) |
 
 A password has no spaces. A code from the app may be typed with one (`123 456`), and a recovery code works wherever a code does.
 
