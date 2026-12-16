@@ -2,7 +2,7 @@
 #  PumboAuth · config.yml
 #  Apply changes:  /pumboauth reload  (commands: after a restart)
 #  Times:          the unit is in the name (-seconds, -minutes, -hours, -ms)
-#  Full reference: README.md → Configuration
+#  Full reference: docs/configuration.md
 # ══════════════════════════════════════════════════════════════
 
 language: en                 # en | pl  (files in lang/)
@@ -39,7 +39,7 @@ sessions:
 # ── Premium players ───────────────────────────────────────────
 premium:
   enabled: true
-  forwarded-profiles: true   # Mojang-authenticated players log in by themselves, see README
+  forwarded-profiles: true   # Mojang-authenticated players log in by themselves, see the docs
   save-accounts: true        # store an account at the first join (protects the nickname)
 
 

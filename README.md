@@ -19,13 +19,15 @@
   <img src="assets/screens/register.png" alt="A new player is asked to register">
 </p>
 
-## Pumpkin versions
+## Versions
 
-Each Pumpkin release loads only its own file:
+Each file loads only where it is listed:
 
-- Pumpkin 0.3.0+26.4-26.70: `PumboAuth-Pumpkin-26.4-<version>.wasm` from GitHub, or the file on the Pumpkin market
+- Pumpkin 0.3.0+26.4-26.70: `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` from GitHub, or the file on the Pumpkin market
+- PumboProx: `PumboAuth-v<version>-for-PumboProx.wasm` from GitHub
+- Pumpkin 0.2.x and 0.1.0-dev: the files of [0.1.3-beta](https://github.com/PumboMC/PumboAuth/releases/tag/v0.1.3-beta)
 
-The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest). Files for Pumpkin 0.2.x and 0.1.0-dev are in the earlier releases.
+The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest). Coming from 0.1.x: [Upgrading](docs/upgrading.md).
 
 Installation: [the steps](docs/installation.md) for PumboProx and for Pumpkin, with two lines for `pumpkin.toml` that hosting panels need.
 
@@ -37,6 +39,8 @@ Installation: [the steps](docs/installation.md) for PumboProx and for Pumpkin, w
 - [Configuration](docs/configuration.md)
 - [Commands](docs/commands.md)
 - [How it works](docs/how-it-works.md)
+- [Upgrading from 0.1.x](docs/upgrading.md)
+- [Roadmap](docs/roadmap.md)
 - [Changelog](CHANGELOG.md)
 
 ## Development
@@ -44,6 +48,7 @@ Installation: [the steps](docs/installation.md) for PumboProx and for Pumpkin, w
 - [Contributing](CONTRIBUTING.md)
 - [Bug reports](https://github.com/PumboMC/PumboAuth/issues)
 - [Security](SECURITY.md)
+- [Test results](docs/test-results.md)
 - [Releases](https://github.com/PumboMC/PumboAuth/releases)
 
 ## Networks
