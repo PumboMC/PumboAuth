@@ -11,7 +11,7 @@ on:
   workflow_dispatch:
     inputs:
       tag:
-        description: Release to publish, e.g. v0.1.1-beta (empty updates only the description)
+        description: Release tag to publish, v<version> (empty updates only the description)
         required: false
 
 permissions:

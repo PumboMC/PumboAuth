@@ -33,7 +33,7 @@ use pumbo_common::id::Uuid;
 use pumbo_common::rich::{Click, Segment, Text};
 use pumbo_common::text::{Color, Named};
 
-/// Registry id of `minecraft:blindness` (the same in 26.2 and 26.3).
+/// Registry id of `minecraft:blindness` in Minecraft 26.4.
 const BLINDNESS: i32 = 14;
 
 pub fn info(msg: &str) {

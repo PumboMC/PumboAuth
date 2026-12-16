@@ -12,7 +12,6 @@
   <img src="https://img.shields.io/badge/plugin-WebAssembly-654FF0?logo=webassembly&logoColor=white" alt="WebAssembly plugin">
   <a href="https://github.com/Pumpkin-MC/Pumpkin"><img src="https://img.shields.io/badge/Pumpkin-0.3.0%20%2826.4%29-F28C28" alt="Pumpkin 0.3.0 (26.4)"></a>
   <a href="https://github.com/PumboMC/PumboProx"><img src="https://img.shields.io/badge/PumboProx-supported-62B47A" alt="PumboProx: supported"></a>
-  <img src="https://img.shields.io/badge/status-beta-yellow" alt="Status: beta">
 </p>
 
 <p align="center">
@@ -23,11 +22,10 @@
 
 Each file loads only where it is listed:
 
-- Pumpkin 0.3.0+26.4-26.70: `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` from GitHub, or the file on the Pumpkin market
+- Pumpkin 0.3.0+26.4-26.70 (Minecraft 26.4): `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` from GitHub, or the file on the Pumpkin market
 - PumboProx: `PumboAuth-v<version>-for-PumboProx.wasm` from GitHub
-- Pumpkin 0.2.x and 0.1.0-dev: the files of [0.1.3-beta](https://github.com/PumboMC/PumboAuth/releases/tag/v0.1.3-beta)
 
-The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest). Coming from 0.1.x: [Upgrading](docs/upgrading.md).
+The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest).
 
 Installation: [the steps](docs/installation.md) for PumboProx and for Pumpkin, with two lines for `pumpkin.toml` that hosting panels need.
 
@@ -39,7 +37,6 @@ Installation: [the steps](docs/installation.md) for PumboProx and for Pumpkin, w
 - [Configuration](docs/configuration.md)
 - [Commands](docs/commands.md)
 - [How it works](docs/how-it-works.md)
-- [Upgrading from 0.1.x](docs/upgrading.md)
 - [Roadmap](docs/roadmap.md)
 - [Changelog](CHANGELOG.md)
 

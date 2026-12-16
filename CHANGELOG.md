@@ -25,7 +25,7 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 ### Changed
 
 - The short command is now `/auth`; `/pa` still works.
-- Runs on Pumpkin 0.3.0 (Minecraft 26.4); builds for older Pumpkin stay on the previous release.
+- Runs on Pumpkin 0.3.0 (Minecraft 26.4).
 - Release files are named after where they load: `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` and `PumboAuth-v<version>-for-PumboProx.wasm`.
 - New chat look in PumboAuth's own colours, the one every Pumbo plugin has: the help is one panel with the commands under `/auth`, every line of a panel starts with the `[PA]` tag, as in PumboPerms, and a reply of one line starts with a dot, like a message to a player; a long line goes on under its text.
 - `<player>` instead of `<nick>` in usage lines and the help.

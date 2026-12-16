@@ -29,8 +29,6 @@ Whether a player is premium is decided by the proxy (`login.online-mode` in `pum
    This also overrides a refusal in the cache. Write the names with dots: the colon form from Pumpkin's examples never matches.
 3. Start the server. The first start creates `plugins/data/pumboauth/config.yml` and `lang/<code>.yml`.
 
-Coming from PumboAuth 0.1.x: [Upgrading](upgrading.md).
-
 ## Two builds
 
 The login rules live in one shared core. You pick the build that fits your setup.
@@ -51,7 +49,6 @@ The login rules live in one shared core. You pick the build that fits your setup
 Each Pumpkin release loads only its own file:
 
 - Pumpkin 0.3.0+26.4-26.70: `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` from GitHub, or the file on the Pumpkin market
-- Pumpkin 0.2.x and 0.1.0-dev: the files of [0.1.3-beta](https://github.com/PumboMC/PumboAuth/releases/tag/v0.1.3-beta)
 
 The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest).
 
