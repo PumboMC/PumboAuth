@@ -59,14 +59,15 @@ jobs:
           mkdir -p "$out"
           if [ -d plugins/pumbo-auth-prox ]; then
             plugins/pumbo-auth-prox/build.sh
-            cp plugins/pumbo-auth-prox/dist/pumbo-auth.wasm "$out/PumboAuth-Proxy-$v.wasm"
+            cp plugins/pumbo-auth-prox/dist/pumbo-auth.wasm "$out/PumboAuth-v$v-for-PumboProx.wasm"
           fi
           plugins/pumbo-auth-pumpkin/build.sh
           # Most Pumpkin builds land in dist/ of the workspace, some in their own folder.
           src=dist
           if [ -d plugins/pumbo-auth-pumpkin/dist ]; then src=plugins/pumbo-auth-pumpkin/dist; fi
-          for mc in 26.4; do
-            cp "$src/PumboAuth-$mc.wasm" "$out/PumboAuth-Pumpkin-$mc-$v.wasm"
+          # Each file is named after the Pumpkin release it loads on.
+          for pair in 26.4:0.3.0; do
+            cp "$src/PumboAuth-${pair%%:*}.wasm" "$out/PumboAuth-v$v-for-Pumpkin-${pair#*:}.wasm"
           done
           cd "$out"
           sha256sum -- *.wasm > SHA256SUMS

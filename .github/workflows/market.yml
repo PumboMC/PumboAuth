@@ -33,7 +33,7 @@ jobs:
         run: |
           [ -n "$TAG" ] || exit 0
           v=${TAG#v}
-          f="PumboAuth-Pumpkin-26.4-$v.wasm"
+          f="PumboAuth-v$v-for-Pumpkin-0.3.0.wasm"
           for _ in 1 2 3 4 5 6; do
             gh release download "$TAG" --repo "$GITHUB_REPOSITORY" --pattern "$f" --dir dist --clobber && break
             sleep 10
