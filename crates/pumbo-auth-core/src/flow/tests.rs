@@ -424,7 +424,7 @@ fn admin_commands() {
     let csv = "realname,password\nAlex,$2y$05$oac08OAD6QQQAftaNoKgLeRMW9f5V/AMQ60X77jtjS9NvH5k9qgIa\nbroken\n";
     assert!(crate::commands::import(&a, csv, T0).plain().contains("Imported 1 accounts, skipped 0 existing, 1 lines"));
     assert!(reply(run(&mut a, &s, &args("version"), "test", T0)).0.contains("Platform: test"));
-    assert!(reply(run(&mut a, &s, &args(""), "test", T0)).0.contains("/pa forceregister <player> <password>"));
+    assert!(reply(run(&mut a, &s, &args(""), "test", T0)).0.contains("/auth forceregister <player> <password>"));
 }
 
 #[test]

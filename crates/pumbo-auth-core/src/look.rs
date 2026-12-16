@@ -12,7 +12,7 @@ use pumbo_common::ui::{self, Ui};
 pub struct Look {
     pub ui: Ui,
     /// The command the help and usage lines show: the first short command
-    /// (`/pa`), or `/pumboauth` without one.
+    /// (`/auth`), or `/pumboauth` without one.
     pub root: String,
     /// A permission as the platform writes it (`pumboauth:reload` on Pumpkin).
     pub node: fn(&str) -> String,

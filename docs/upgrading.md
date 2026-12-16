@@ -17,7 +17,7 @@
 - **Accounts, sessions, two-factor keys and counters** in `auth.redb` stay. Passwords from 0.1.x still work.
 - **config.yml:** a file you never edited gets the new options; an edited one keeps working and the log names what it lacks. `commands.admin-aliases` is still read as `commands.aliases`.
 - **lang files:** lines you never changed get the new texts; changed lines stay.
-- **Permissions** stay. New: `pumboauth:info` (Pumpkin) and `pumbo.auth.info` (PumboProx) for `/pa info`, operators by default.
+- **Permissions** stay. New: `pumboauth:info` (Pumpkin) and `pumbo.auth.info` (PumboProx) for `/auth info`, operators by default.
 
 ## What changes for players and admins
 

@@ -16,21 +16,22 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 
 ### Added
 
-- `/pa info <player>`: premium or password, two-factor login, the last login and address, wrong passwords.
+- `/auth info <player>`: premium or password, two-factor login, the last login and address, wrong passwords.
 - On Pumpkin each player gets the messages in the language of their game (`per-player-language`).
 - On PumboProx premium accounts always log in with Mojang, and a password account played offline stays offline when its name becomes a Mojang name.
-- `commands.aliases` in the config: the short commands for `/pumboauth` (default `[pa, auth]`), on Pumpkin and on PumboProx; the old `commands.admin-aliases` on Pumpkin still works.
+- `commands.aliases` in the config: the short commands for `/pumboauth` (default `[auth, pa]`), on Pumpkin and on PumboProx; the old `commands.admin-aliases` on Pumpkin still works.
 - `colors` in the config: PumboAuth's colours in chat.
 
 ### Changed
 
+- The short command is now `/auth`; `/pa` still works.
 - Runs on Pumpkin 0.3.0 (Minecraft 26.4); builds for older Pumpkin stay on the previous release.
 - Release files are named after where they load: `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` and `PumboAuth-v<version>-for-PumboProx.wasm`.
-- New chat look in PumboAuth's own colours, the one every Pumbo plugin has: the help is one panel with the commands under `/pa`, a panel has the `[PA]` tag on its top and bottom bars, and a reply of one line starts with a dot, like a message to a player; a long line goes on under its text.
+- New chat look in PumboAuth's own colours, the one every Pumbo plugin has: the help is one panel with the commands under `/auth`, a panel has the `[PA]` tag on its top and bottom bars, and a reply of one line starts with a dot, like a message to a player; a long line goes on under its text.
 - `<player>` instead of `<nick>` in usage lines and the help.
 - A player logging in sees short lines that start with a dot in PumboAuth's colour (or the server's own `prefix`, empty by default); a command in a line is typed into the chat box with a click. Titles are in PumboAuth's colour.
 - Turning on two-factor login shows a panel with numbered steps; the key, the setup link and each recovery code copy themselves with a click.
-- `/pa stats` is a panel of eight fields with a dot for the database; the question before premium login is a panel whose confirm line types the command.
+- `/auth stats` is a panel of eight fields with a dot for the database; the question before premium login is a panel whose confirm line types the command.
 - The "busy" texts come from the message files (`plugin-busy`, `plugin-busy-join`) on both hosts, and `/login` from the console answers the same on Pumpkin and on the proxy.
 - Switches in `config.yml` written as `yes`, `no`, `on` or `off` are read as true or false.
 - A password with a space is refused with a message instead of using its first word; a code from the app may be typed with a space.
@@ -45,7 +46,7 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 - On PumboProx a name waiting at the login prompt no longer locks its owner out.
 - Changing the game's language during the login no longer restarts the time and the attempts.
 - Premium and session logins keep the last login and address.
-- `/pa forcelogin` on PumboProx tells the other plugins about the login.
+- `/auth forcelogin` on PumboProx tells the other plugins about the login.
 - Limits with a window of 0 hours and sessions without a time are corrected with a warning instead of turning a limit off.
 - Messages to players fit one line of the chat.
 

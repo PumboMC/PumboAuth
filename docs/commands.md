@@ -15,7 +15,7 @@ Player commands, for everyone:
 
 A password has no spaces. A code from the app may be typed with one (`123 456`), and a recovery code works wherever a code does.
 
-Admin commands, `/pumboauth <command>` or the short `/pa <command>`:
+Admin commands, `/pumboauth <command>` or the short `/auth <command>` (`/pa` works too):
 
 | Command | What it does |
 | --- | --- |
@@ -32,7 +32,7 @@ Admin commands, `/pumboauth <command>` or the short `/pa <command>`:
 | `import authme <file>` | Import accounts from a CSV file (`nickname,hash`) in the data folder |
 | `reload` / `version` | Reload the config and messages, show the version |
 
-`/pa` alone shows the help with the commands you may use. A player who has not logged in cannot run admin commands, whatever their name.
+`/auth` alone shows the help with the commands you may use. A player who has not logged in cannot run admin commands, whatever their name.
 
 ## Permissions
 
@@ -41,4 +41,4 @@ Admin commands, `/pumboauth <command>` or the short `/pa <command>`:
 | Pumpkin | `pumboauth:<command>`, operators of level 3 by default; `pumboauth:command` to see `/pumboauth` | `pumboauth:player`, everyone |
 | PumboProx | `pumbo.auth.<command>`; the proxy console may use them all | everyone |
 
-On Pumpkin `/pa` and `/auth` come from `commands.aliases` in `config.yml`. On PumboProx the admin commands also work as `/pumbo auth <command>` and from the proxy console.
+On Pumpkin `/auth` and `/pa` come from `commands.aliases` in `config.yml`. On PumboProx the admin commands also work as `/pumbo auth <command>` and from the proxy console.

@@ -37,13 +37,13 @@ pub enum Action {
 /// The command shown in usage lines and the help.
 pub const LABEL: &str = "/pumboauth";
 /// Short command for [`LABEL`], on PumboProx (`short-alias`) and Pumpkin.
-pub const ALIAS: &str = "pa";
+pub const ALIAS: &str = "auth";
 
 pub fn tree() -> Commands<Action> {
     tree_at(LABEL)
 }
 
-/// [`tree`] with usage lines under `root` (`/pa`).
+/// [`tree`] with usage lines under `root` (`/auth`).
 fn tree_at(root: &str) -> Commands<Action> {
     let sub = |name, action: Action, usage, min| {
         Sub::new(name, name, action).usage(usage, min).description(help_key(name)).details(details_key(name))

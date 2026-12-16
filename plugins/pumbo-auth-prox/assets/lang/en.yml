@@ -140,7 +140,7 @@ help-stats: Logins, accounts and players
 help-info: Show an account
 help-info-details: "Premium or password, two-factor login, the last login{nl}and address, wrong passwords. For a player who cannot log in."
 help-forceregister: Create an account
-help-forceregister-details: "The player then logs in with this password.{nl}Example: /pa forceregister Steve secret123"
+help-forceregister-details: "The player then logs in with this password.{nl}Example: /auth forceregister Steve secret123"
 help-forcechangepassword: Set a password
 help-forcechangepassword-details: Also turns a premium account back into a normal one.
 help-unregister: Remove an account
@@ -158,7 +158,7 @@ help-unblock-details: Of an address or a nickname.
 help-logout: End an account's sessions
 help-logout-details: The player logs in with the password next time.
 help-import: Import accounts
-help-import-details: "A CSV file (nickname,hash) in the plugin data folder.{nl}Example: /pa import authme authme.csv"
+help-import-details: "A CSV file (nickname,hash) in the plugin data folder.{nl}Example: /auth import authme authme.csv"
 
 admin-registered: "{0} has an account now."
 admin-exists: "{0} already has an account."

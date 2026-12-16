@@ -3,13 +3,13 @@ id: pumbo-auth
 version: 0.1.3-beta
 api: "0.1"
 events: [pre-login, gate, virtual-input, disconnect, timer, command]
-short-name: auth             # /pumboauth; short commands (/pa, /auth) are in config.yml
+short-name: auth             # /pumboauth; short commands (/auth, /auth) are in config.yml
 # After PumboFilter (priority 100), in the same connection.
 gate: { name: auth, priority: 200, on-failure: deny }
 on-failure: { pre-login: deny }
 # Never written to a log and never sent to a server, even while PumboAuth is
 # not running (the proxy then answers that the login is unavailable).
-# The short commands of config.yml are sensitive too (/pa forceregister has a
+# The short commands of config.yml are sensitive too (/auth forceregister has a
 # password); pa and auth, the default ones, are listed here.
 sensitive-commands: [login, l, log, register, reg, changepassword, changepass, cp, unregister, unreg, logout, destroysession, 2fa, totp, premium, license, pa, auth]
 

@@ -14,4 +14,4 @@ PumboAuth at work, drawn from what the plugin sent to a Minecraft client.
   <img src="../assets/screens/login.png" alt="A player comes back and mistypes the password">
 </p>
 
-The admin panels (`/pa help`, `/pa stats`, `/pa info`) as text are in [tests/snapshots/chat.txt](../plugins/pumbo-auth-pumpkin/tests/snapshots/chat.txt).
+The admin panels (`/auth help`, `/auth stats`, `/auth info`) as text are in [tests/snapshots/chat.txt](../plugins/pumbo-auth-pumpkin/tests/snapshots/chat.txt).

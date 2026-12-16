@@ -1,6 +1,6 @@
 # Configuration
 
-The config file is written on the first start, with a short comment on every option: `plugins/data/pumboauth/config.yml` on Pumpkin, `plugins/pumbo-auth/config.yml` on PumboProx. Reload it with `/pa reload` (`commands` after a restart).
+The config file is written on the first start, with a short comment on every option: `plugins/data/pumboauth/config.yml` on Pumpkin, `plugins/pumbo-auth/config.yml` on PumboProx. Reload it with `/auth reload` (`commands` after a restart).
 
 - **A wrong value** is reported in the log with the option name and replaced by the default or the nearest allowed value.
 - **A file that is not valid YAML** keeps the last one that loaded (`config.last-good.yml` in the data folder). Without such a copy nobody can log in until the file is fixed, since the defaults may allow what you turned off.
@@ -32,10 +32,10 @@ The config file is written on the first start, with a short comment on every opt
 | `two-factor.enabled` | `true` | Players can turn on two-factor login. Off stops new setups; accounts that have it still need the code. |
 | `two-factor.issuer` | `Minecraft` | The name shown in the authenticator app. |
 | `two-factor.recovery-codes` | `8` | Recovery codes a player gets (0 to 32). |
-| `import.enabled` | `true` | `/pa import authme <file>`. |
+| `import.enabled` | `true` | `/auth import authme <file>`. |
 | `hashing.argon2-memory-kib` | `19456` | Cost of new password hashes; also `argon2-iterations` (2) and `argon2-parallelism` (1). |
 | `hashing.rehash-legacy` | `true` | Imported hashes become argon2id at the next login. |
 | `commands.aliases` | `[pa, auth]` | Short commands for `/pumboauth`, the first one in the help. |
 | `colors` | built in | PumboAuth's colours in chat as `"#rrggbb"`: `brackets`, `dark`, `light`, `labels`. |
 
-The sections `auth`, `sessions`, `premium`, `nickname`, `two-factor` and `import` also have `enabled`. Messages are in `lang/<code>.yml`: change a line and run `/pa reload`.
+The sections `auth`, `sessions`, `premium`, `nickname`, `two-factor` and `import` also have `enabled`. Messages are in `lang/<code>.yml`: change a line and run `/auth reload`.

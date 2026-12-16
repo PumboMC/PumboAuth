@@ -95,7 +95,7 @@ help-stats: Logowania, konta i gracze
 help-info: Pokaż konto
 help-info-details: "Premium czy hasło, logowanie dwuetapowe, ostatnie logowanie{nl}i adres, złe hasła. Dla gracza, który nie może się zalogować."
 help-forceregister: Załóż konto
-help-forceregister-details: "Gracz loguje się potem tym hasłem.{nl}Przykład: /pa forceregister Steve tajne123"
+help-forceregister-details: "Gracz loguje się potem tym hasłem.{nl}Przykład: /auth forceregister Steve tajne123"
 help-forcechangepassword: Ustaw hasło
 help-forcechangepassword-details: Zmienia też konto premium z powrotem na zwykłe.
 help-unregister: Usuń konto
@@ -113,7 +113,7 @@ help-unblock-details: Adresu albo nicku.
 help-logout: Zakończ sesje konta
 help-logout-details: Gracz zaloguje się następnym razem hasłem.
 help-import: Importuj konta
-help-import-details: "Plik CSV (nick,hash) w folderze danych wtyczki.{nl}Przykład: /pa import authme authme.csv"
+help-import-details: "Plik CSV (nick,hash) w folderze danych wtyczki.{nl}Przykład: /auth import authme authme.csv"
 
 admin-registered: "{0} ma teraz konto."
 admin-exists: "{0} ma już konto."

@@ -76,7 +76,7 @@ hashing:
 
 # ── Chat ──────────────────────────────────────────────────────
 commands:
-  aliases: [pa, auth]        # short commands for /pumboauth, the first one in the help; [] = only /pumboauth (after /prox plugins reload pumbo-auth)
+  aliases: [auth, pa]        # short commands for /pumboauth, the first one in the help; [] = only /pumboauth (after /prox plugins reload pumbo-auth)
 colors:                      # PumboAuth's colours in chat as "#rrggbb"; "" = built in
   brackets: ""               # the brackets of [PA]
   dark: ""                   # the P of [PA], the left half of bars

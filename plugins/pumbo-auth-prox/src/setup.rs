@@ -63,7 +63,7 @@ impl Default for Config {
             import: s.import,
             hashing: s.hashing,
             commands: pumbo_common::config::Commands {
-                aliases: vec![pumbo_auth_core::commands::ALIAS.into(), "auth".into()],
+                aliases: vec![pumbo_auth_core::commands::ALIAS.into(), "pa".into()],
                 disabled: Vec::new(),
             },
             colors: pumbo_common::ui::Colors::default(),

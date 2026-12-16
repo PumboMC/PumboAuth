@@ -66,7 +66,7 @@ A session ties the name, the address and the UUID for `sessions.ttl-minutes`. It
 
 ## Reloads
 
-`/pa reload` reads the config and messages again. On Pumpkin `plugin unload` releases the players who have not logged in yet (Pumpkin lets no plugin disconnect players then), and when PumboAuth loads again everyone who was not logged in is held and asked to log in once more. On PumboProx a reload of the plugin ends the logins in progress; those players join again.
+`/auth reload` reads the config and messages again. On Pumpkin `plugin unload` releases the players who have not logged in yet (Pumpkin lets no plugin disconnect players then), and when PumboAuth loads again everyone who was not logged in is held and asked to log in once more. On PumboProx a reload of the plugin ends the logins in progress; those players join again.
 
 ## Data
 

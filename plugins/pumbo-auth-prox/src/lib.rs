@@ -240,7 +240,7 @@ impl PumboAuth {
         }
         // A short command another plugin holds is refused by the proxy; an old
         // manifest of this plugin that still has it as `short-alias` already
-        // routes it here. They are sensitive: `/pa forceregister` has a password.
+        // routes it here. They are sensitive: `/auth forceregister` has a password.
         let (wanted, _) = cfg.commands.aliases_to_register("pumboauth", |_| None);
         let mut aliases = Vec::new();
         for alias in wanted {
@@ -652,7 +652,7 @@ impl pumbo_sdk::Plugin for PumboAuth {
     }
 
     async fn on_command(&self, e: CommandEvent) {
-        // `/pa <args>`
+        // `/auth <args>`
         if self.with(|s| s.aliases.contains(&e.name)) == Some(true) {
             self.admin(e.player, e.args);
             return;

@@ -5,7 +5,7 @@
 - ✅ Register, log in, sessions, premium auto-login, two-factor login with recovery codes
 - ✅ Two builds: Pumpkin and PumboProx, one core
 - ✅ Lockouts per address and per account that never lock the owner out
-- ✅ Account lookup (`/pa info`), import from other login plugins
+- ✅ Account lookup (`/auth info`), import from other login plugins
 - ✅ Each player in the language of their game
 - ✅ Pumpkin 0.3.0 (Minecraft 26.4, plugin API 0.2)
 

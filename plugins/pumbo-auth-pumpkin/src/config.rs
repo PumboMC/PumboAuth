@@ -43,7 +43,7 @@ pub struct CommandsCfg {
 
 impl Default for CommandsCfg {
     fn default() -> Self {
-        let aliases = vec![pumbo_auth_core::commands::ALIAS.into(), "auth".into()];
+        let aliases = vec![pumbo_auth_core::commands::ALIAS.into(), "pa".into()];
         Self { admin_aliases: aliases.clone(), aliases }
     }
 }
@@ -148,7 +148,7 @@ mod tests {
         let (c, w) = config::load::<Config>(TEMPLATE);
         assert!(w.is_empty(), "{w:?}");
         assert_eq!(c, Config::default());
-        assert_eq!(c.admin_names(), vec!["pumboauth", "pa", "auth"]);
+        assert_eq!(c.admin_names(), vec!["pumboauth", "auth", "pa"]);
         let players = pumbo_auth_core::flow::PLAYER_COMMANDS.iter().flat_map(|(n, a)| std::iter::once(n).chain(*a));
         for name in c.admin_names().iter().map(String::as_str).chain(players.copied()) {
             assert_eq!(pumbo_common::pumpkin::pumbo_command_owner(name), Some("PumboAuth"), "{name}");
@@ -189,6 +189,6 @@ mod tests {
         let look = crate::look(&c.colors, &[]);
         assert_eq!(look.ui.palette.light, pumbo_common::text::Color::Rgb(0x123456));
         assert_eq!(look.root, "/pumboauth");
-        assert_eq!(crate::look(&Colors::default(), &c.aliases().0).root, "/pa");
+        assert_eq!(crate::look(&Colors::default(), &c.aliases().0).root, "/auth");
     }
 }

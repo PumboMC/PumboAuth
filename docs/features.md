@@ -16,8 +16,8 @@ PumboAuth asks players without a Mojang account to register and log in with a pa
 | ⏳ | **Countdown** | A boss bar shows the time left to log in (60 seconds by default). |
 | 🧊 | **Held until the login** | On Pumpkin the player waits at their own place: dark screen, no moving away, no actions, no damage, no operator rights. On PumboProx they wait in an empty world before any server. |
 | 🙈 | **Passwords stay private** | Password commands never reach the server log. On PumboProx they never reach a server at all. |
-| 🔎 | **Account lookup** | `/pa info <player>`: premium or password, two-factor login, the last login and address, wrong passwords. |
-| 📥 | **Import** | `/pa import authme <file>` takes over accounts from a CSV export of another login plugin (bcrypt and `$SHA$` hashes). |
+| 🔎 | **Account lookup** | `/auth info <player>`: premium or password, two-factor login, the last login and address, wrong passwords. |
+| 📥 | **Import** | `/auth import authme <file>` takes over accounts from a CSV export of another login plugin (bcrypt and `$SHA$` hashes). |
 | 🌍 | **Multilingual** | English and Polish built in, any other language from `lang/<code>.yml`. Each player gets the language of their game. |
 
 ## Works with other Pumbo plugins

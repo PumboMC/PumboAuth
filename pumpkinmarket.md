@@ -9,7 +9,7 @@ Accounts and login for Pumpkin servers in offline mode. New players register wit
 - **Lockouts.** Too many wrong passwords block the address, and lock the account's password for other addresses. The owner still gets in. New accounts per address are limited.
 - **Nickname protection.** Length, allowed characters, blocked names and letter case.
 - **Countdown.** A boss bar shows the time left to log in.
-- **Account lookup.** `/pa info <player>` shows what stops a player from logging in.
+- **Account lookup.** `/auth info <player>` shows what stops a player from logging in.
 - **Import.** Takes over accounts from a CSV export of another login plugin.
 - **Languages.** English and Polish built in, any other from `lang/<code>.yml`. Each player gets the language of their game.
 
@@ -41,7 +41,7 @@ Chat tells the player how many attempts are left after a wrong password.
 
 ## Commands
 
-Players use `/register`, `/login`, `/2fa`, `/changepassword`, `/logout`, `/unregister` and `/premium`. `/pa help` lists the admin commands you may use; click one to type it. `/pa` is short for `/pumboauth`. Admin permissions are named `pumboauth:<command>` and default to operators. The [command list](https://github.com/PumboMC/PumboAuth/blob/main/docs/commands.md) has every argument and permission.
+Players use `/register`, `/login`, `/2fa`, `/changepassword`, `/logout`, `/unregister` and `/premium`. `/auth help` lists the admin commands you may use; click one to type it. `/auth` is short for `/pumboauth` (`/pa` works too). Admin permissions are named `pumboauth:<command>` and default to operators. The [command list](https://github.com/PumboMC/PumboAuth/blob/main/docs/commands.md) has every argument and permission.
 
 ![/pa help: the admin commands](assets/market/help.png)
 
