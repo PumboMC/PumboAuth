@@ -125,6 +125,7 @@ totp-disabled: Logowanie dwuetapowe wyłączone.
 totp-wrong-code: Zły kod.
 
 premium-not-verified: Wejdź oficjalnym launcherem, potem znowu /premium.
+premium-rejoin: Do 10 min wejdź oficjalnym launcherem i wpisz /premium.
 premium-already: To konto już loguje się przez premium.
 premium-title: Logowanie premium
 premium-warn-account: "! Potem wejdziesz tylko tym kontem premium."

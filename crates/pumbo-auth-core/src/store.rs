@@ -54,6 +54,9 @@ pub struct Account {
     /// SHA-256 hashes of unused recovery codes.
     pub recovery: Vec<String>,
     pub password_changed: u64,
+    /// Until when (Unix ms) the owner may prove premium with a Mojang login:
+    /// PumboProx then does not keep the name offline.
+    pub premium_check_until: u64,
 }
 
 /// Which failure counter.

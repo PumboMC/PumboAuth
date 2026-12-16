@@ -35,6 +35,9 @@ use premium::PremiumJoin;
 const UNKNOWN_FILTER_MS: u64 = 3000;
 const PENDING_TOTP_MS: u64 = 5 * 60_000;
 const PENDING_PREMIUM_MS: u64 = 30_000;
+/// How long a password account waits for its owner's Mojang login after
+/// `/premium <password>` from a game that is not premium.
+const PREMIUM_CHECK_MS: u64 = 10 * 60_000;
 const BOSSBAR_EVERY_MS: u64 = 1000;
 /// Expired sessions and counters are removed this often.
 const PURGE_EVERY_MS: u64 = 3_600_000;
@@ -160,6 +163,8 @@ struct Player {
     bar_at: u64,
     /// Index into [`Auth::others`].
     lang: Option<usize>,
+    /// The client's locale (`pl_pl`), to find the language again after a reload.
+    locale: Option<String>,
 }
 
 impl Player {
@@ -174,6 +179,7 @@ impl Player {
             pending: None,
             bar_at: 0,
             lang,
+            locale: None,
         }
     }
 }
@@ -182,7 +188,7 @@ impl Player {
 /// same machine that does not forward player addresses, or none at all.
 /// Sessions and the limits per address leave it out.
 pub fn shared_address(ip: &str) -> bool {
-    ip.trim().parse::<std::net::IpAddr>().map_or(true, |a| a.is_loopback() || a.is_unspecified())
+    pumbo_common::id::parse_ip(ip).is_none_or(|a| a.is_loopback() || a.is_unspecified())
 }
 
 /// Counters for `/pumboauth stats`.
@@ -251,6 +257,21 @@ impl Auth {
         self.lang = lang;
     }
 
+    /// The other languages (at start and after a reload); every player online
+    /// gets the one of their game again.
+    pub fn set_others(&mut self, others: Vec<Lang>) {
+        self.others = others;
+        for p in self.players.values_mut() {
+            p.lang = pumbo_common::lang::index_for_locale(&self.others, p.locale.as_deref());
+        }
+    }
+
+    /// Whether PumboAuth saw this player join (on Pumpkin a player it never
+    /// saw got past it while it was loading).
+    pub fn knows(&self, uuid: &str) -> bool {
+        self.players.contains_key(&key(uuid))
+    }
+
     /// Runs `f` with `lang` set to the language of the player (swapped in and
     /// back out, so the messages below keep using `self.lang`).
     fn as_player<R>(&mut self, lang: Option<usize>, f: impl FnOnce(&mut Self) -> R) -> R {
@@ -278,6 +299,7 @@ impl Auth {
         let uuid = key(uuid);
         let lang = pumbo_common::lang::index_for_locale(&self.others, locale);
         let Some(p) = self.players.get_mut(&uuid) else { return Vec::new() };
+        p.locale = locale.map(str::to_string);
         if p.lang == lang {
             return Vec::new();
         }
@@ -293,9 +315,13 @@ impl Auth {
     /// A player online who is logged in already: on Pumpkin one who was logged
     /// in before a reload of the plugin ([`Auth::loaded`]), on PumboProx one
     /// past the gates.
-    pub fn adopt(&mut self, uuid: &str, name: &str, ip: &str) {
-        self.players.insert(key(uuid), Player::new(name, ip, false, None));
-        self.mark_logged_in(uuid, name);
+    pub fn adopt(&mut self, info: &JoinInfo) {
+        let premium = info.authenticated && self.cfg.premium.enabled && self.cfg.premium.forwarded_profiles;
+        let lang = pumbo_common::lang::index_for_locale(&self.others, info.locale.as_deref());
+        let mut p = Player::new(&info.name, &info.ip, premium, lang);
+        p.locale.clone_from(&info.locale);
+        self.players.insert(key(&info.uuid), p);
+        self.mark_logged_in(&info.uuid, &info.name);
     }
 
     /// Kept in the database, so a reload of the plugin knows who was logged in.

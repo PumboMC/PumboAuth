@@ -133,7 +133,14 @@ impl EventHandler<PlayerChatEvent> for Chat {
         let uuid = api::uuid_of(&e.player);
         // A cancelled message is neither sent nor written to the server log;
         // with the state not loaded or taken, it is cancelled too.
-        let (cancel, fx) = state::with(|rt| rt.auth.chat(&uuid)).unwrap_or((true, Vec::new()));
+        let r = state::with(|rt| (rt.auth.knows(&uuid), rt.auth.chat(&uuid)));
+        let Some((true, (cancel, fx))) = r else {
+            let _ = event.update(|e| e.cancelled = true);
+            if r.is_some() {
+                api::kick(&e.player, &state::busy().join).await;
+            }
+            return;
+        };
         if cancel {
             let _ = event.update(|e| e.cancelled = true);
         }
@@ -150,8 +157,16 @@ impl EventHandler<PlayerCommandPreprocessEvent> for PlayerCommand {
         let uuid = api::uuid_of(&e.player);
         // Cancelled commands are not run and not written to the server log;
         // with the state not loaded or taken, a command with a password must
-        // not get there either.
-        let (cancel, fx) = state::with(|rt| rt.auth.command(&uuid, &e.command, now_ms())).unwrap_or((true, Vec::new()));
+        // not get there either. A player PumboAuth never saw join (one who got
+        // in while it was loading) joins again.
+        let r = state::with(|rt| (rt.auth.knows(&uuid), rt.auth.command(&uuid, &e.command, now_ms())));
+        let Some((true, (cancel, fx))) = r else {
+            let _ = event.update(|e| e.cancelled = true);
+            if r.is_some() {
+                api::kick(&e.player, &state::busy().join).await;
+            }
+            return;
+        };
         if cancel {
             let _ = event.update(|e| e.cancelled = true);
         }

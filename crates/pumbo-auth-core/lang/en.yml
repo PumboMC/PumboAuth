@@ -80,6 +80,7 @@ totp-disabled: Two-factor login is off.
 totp-wrong-code: Wrong code.
 
 premium-not-verified: Join with the official launcher first, then /premium again.
+premium-rejoin: Rejoin with the official launcher in 10 min, then /premium.
 premium-already: This account already logs in with premium.
 premium-title: Premium login
 premium-warn-account: "! After this only this premium account can join."

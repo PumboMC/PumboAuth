@@ -43,13 +43,25 @@ pub async fn apply(server: &Server, current: Option<&Player>, effects: Vec<Effec
             Effect::Log(line) => api::info(&format!("PumboAuth: {line}")),
             Effect::Hold(uuid) => with_player(server, current, &uuid, async |p| api::hold(server, p).await).await,
             Effect::Finish(uuid) => {
-                // The core marked the player free before this; release them
-                // unless PumboFilter still holds them (then it releases).
-                if filter_holding(&uuid).await != Some(Hold::Holding) {
-                    with_player(server, current, &uuid, async |p| api::release(server, p).await).await;
-                }
+                // The core marked the player free before this: the level comes
+                // back now, the screen and the hiding unless PumboFilter still
+                // holds them (then it releases).
+                let filter = filter_holding(&uuid).await;
+                with_player(server, current, &uuid, async |p| {
+                    api::restore_level(p).await;
+                    if filter != Some(Hold::Holding) {
+                        api::release_view(server, p).await;
+                    }
+                })
+                .await;
             }
-            Effect::Unhold(uuid) => with_player(server, current, &uuid, async |p| api::release(server, p).await).await,
+            Effect::Unhold(uuid) => {
+                // The plugin is unloaded: the screen comes back, the level does
+                // not (nothing guards commands until it loads again; Pumpkin
+                // reads the level again at the next join).
+                state::with_levels(|m| m.remove(&uuid));
+                with_player(server, current, &uuid, async |p| api::release_view(server, p).await).await;
+            }
             Effect::Bossbar(uuid, bar) => bossbar(server, &uuid, bar).await,
             Effect::Admin { uuid, args } => {
                 with_player(server, current, &uuid, async |p| {

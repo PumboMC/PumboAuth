@@ -110,7 +110,7 @@ fn reload(rt: &mut state::Rt) -> Text {
     }
     rt.auth.look = crate::look(&cfg.colors, rt.auth.admin_names.get(1..).unwrap_or_default());
     rt.auth.reload(cfg.settings(), lang);
-    rt.auth.others = others;
+    rt.auth.set_others(others);
     rt.auth.config_error = None;
     state::set_busy(pumbo_auth_core::look::Busy::new(&rt.auth.look, &rt.auth.lang));
     reloaded(&rt.auth, warnings.len())
@@ -157,7 +157,7 @@ impl Plugin for PumboAuth {
         }
         let store = Store::open(format!("{dir}/auth.redb"));
         let mut auth = Auth::new(cfg.settings(), lang, store);
-        auth.others = others;
+        auth.set_others(others);
         auth.look = crate::look(&cfg.colors, &aliases);
         if let Some(why) = &auth.store_error {
             api::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
@@ -188,6 +188,44 @@ impl Plugin for PumboAuth {
         }
         state::set_busy(pumbo_auth_core::look::Busy::new(&auth.look, &auth.lang));
         state::install(state::Rt { dir, auth, entities });
+
+        // The events before anything is awaited: a player who joins while the
+        // rest of the load waits is seen like any other.
+        context.register_event_handler::<api::AsyncPlayerPreLoginEvent, _>(
+            events::PreLogin,
+            EventPriority::Highest,
+            true,
+        );
+        context.register_event_handler::<api::PlayerJoinEvent, _>(events::Join, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerLeaveEvent, _>(events::Leave, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerMoveEvent, _>(events::Move, EventPriority::Normal, false);
+        context.register_event_handler::<api::PlayerLocaleChangeEvent, _>(events::Locale, EventPriority::Normal, false);
+        context.register_event_handler::<api::PlayerChatEvent, _>(events::Chat, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerCommandPreprocessEvent, _>(
+            events::PlayerCommand,
+            EventPriority::Highest,
+            true,
+        );
+        context.register_event_handler::<api::EntityDamageEvent, _>(events::Damage, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerInteractEvent, _>(events::Interact, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerInteractEntityEvent, _>(
+            events::InteractEntity,
+            EventPriority::Highest,
+            true,
+        );
+        context.register_event_handler::<api::BlockBreakEvent, _>(events::Break, EventPriority::Highest, true);
+        context.register_event_handler::<api::BlockPlaceEvent, _>(events::Place, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerDropItemEvent, _>(events::Drop, EventPriority::Highest, true);
+        context.register_event_handler::<api::InventoryClickEvent, _>(events::Click, EventPriority::Highest, true);
+        context.register_event_handler::<api::InventoryCreativeEvent, _>(
+            events::Creative,
+            EventPriority::Highest,
+            true,
+        );
+        context.register_event_handler::<api::PlayerItemHeldEvent, _>(events::HeldSlot, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerItemConsumeEvent, _>(events::Consume, EventPriority::Highest, true);
+        context.register_event_handler::<api::PlayerSwapHandsEvent, _>(events::SwapHands, EventPriority::Highest, true);
+
         let fx = state::with(|rt| rt.auth.loaded(online, now_ms())).unwrap_or_default();
         effects::apply(&server, None, fx).await;
 
@@ -235,41 +273,6 @@ impl Plugin for PumboAuth {
             )
             .execute(commands::Admin { with_args: false });
         context.register_command(admin_cmd, "pumboauth:command".into()).await;
-
-        context.register_event_handler::<api::AsyncPlayerPreLoginEvent, _>(
-            events::PreLogin,
-            EventPriority::Highest,
-            true,
-        );
-        context.register_event_handler::<api::PlayerJoinEvent, _>(events::Join, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerLeaveEvent, _>(events::Leave, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerMoveEvent, _>(events::Move, EventPriority::Normal, false);
-        context.register_event_handler::<api::PlayerLocaleChangeEvent, _>(events::Locale, EventPriority::Normal, false);
-        context.register_event_handler::<api::PlayerChatEvent, _>(events::Chat, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerCommandPreprocessEvent, _>(
-            events::PlayerCommand,
-            EventPriority::Highest,
-            true,
-        );
-        context.register_event_handler::<api::EntityDamageEvent, _>(events::Damage, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerInteractEvent, _>(events::Interact, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerInteractEntityEvent, _>(
-            events::InteractEntity,
-            EventPriority::Highest,
-            true,
-        );
-        context.register_event_handler::<api::BlockBreakEvent, _>(events::Break, EventPriority::Highest, true);
-        context.register_event_handler::<api::BlockPlaceEvent, _>(events::Place, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerDropItemEvent, _>(events::Drop, EventPriority::Highest, true);
-        context.register_event_handler::<api::InventoryClickEvent, _>(events::Click, EventPriority::Highest, true);
-        context.register_event_handler::<api::InventoryCreativeEvent, _>(
-            events::Creative,
-            EventPriority::Highest,
-            true,
-        );
-        context.register_event_handler::<api::PlayerItemHeldEvent, _>(events::HeldSlot, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerItemConsumeEvent, _>(events::Consume, EventPriority::Highest, true);
-        context.register_event_handler::<api::PlayerSwapHandsEvent, _>(events::SwapHands, EventPriority::Highest, true);
 
         // One repeating task for every timer.
         api::scheduler::schedule_repeating_task(1, 1, tick);

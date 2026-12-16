@@ -14,7 +14,7 @@ impl Auth {
         for info in online {
             let was = self.accounts().is_some_and(|s| s.was_logged_in(&info.uuid, &info.name).unwrap_or(false));
             if was && self.cfg.auth.enabled {
-                self.adopt(&info.uuid, &info.name, &info.ip);
+                self.adopt(&info);
             } else {
                 fx.extend(self.join(info, None, now));
             }
@@ -103,12 +103,21 @@ impl Auth {
     /// `Some(true)` for a premium account (always with Mojang), `Some(false)`
     /// for a password account (never), `None` for a name without an account
     /// (the proxy decides).
-    pub fn login_mode(&self, name: &str) -> Option<bool> {
+    pub fn login_mode(&self, name: &str, now: u64) -> Option<bool> {
         if !self.cfg.auth.enabled {
             return None;
         }
         let acc = self.accounts()?.account(name).ok()??;
-        if acc.premium { self.cfg.premium.enabled.then_some(true) } else { acc.hash.is_some().then_some(false) }
+        if acc.premium {
+            return self.cfg.premium.enabled.then_some(true);
+        }
+        // A password account its owner plays offline stays offline, also when
+        // its name becomes a Mojang name later: the owner keeps the account and
+        // its UUID. An account seen online, one nobody logged in to yet, and one
+        // whose owner is proving premium (`/premium` without a Mojang login) are
+        // left to the proxy.
+        let offline = acc.uuid.as_deref().and_then(Uuid::parse).is_some_and(|u| u.version() == 3);
+        (acc.hash.is_some() && offline && acc.premium_check_until <= now).then_some(false)
     }
 
     /// A player joins. `filter`: PumboFilter's answer about them (`None`: no
@@ -128,6 +137,7 @@ impl Auth {
         let uuid = key(&info.uuid);
         let premium = info.authenticated && self.cfg.premium.enabled && self.cfg.premium.forwarded_profiles;
         let mut p = Player::new(&info.name, &info.ip, premium, lang);
+        p.locale.clone_from(&info.locale);
         if !self.cfg.auth.enabled {
             self.players.insert(uuid, p);
             return Vec::new();
@@ -186,6 +196,8 @@ impl Auth {
                 return fx;
             }
         }
+        // Held: not logged in, also for a reload of the plugin.
+        let _ = store.mark_left(&uuid);
         fx.push(Effect::Hold(uuid.clone()));
         match filter {
             Some(Hold::Holding) => p.state = State::Waiting { unknown_since: None },
@@ -205,6 +217,9 @@ impl Auth {
     /// another plugin cancels the kick, the login time is over at the next tick.
     pub(super) fn refuse(&mut self, uuid: String, mut p: Player, why: &str, now: u64) -> Vec<Effect> {
         p.state = State::Prompt { step: Step::Login, until: now, attempts_left: 0, anchor: None };
+        if let Some(s) = self.accounts() {
+            let _ = s.mark_left(&uuid);
+        }
         self.players.insert(uuid.clone(), p);
         vec![Effect::Hold(uuid.clone()), Effect::Kick(uuid, self.text(why))]
     }

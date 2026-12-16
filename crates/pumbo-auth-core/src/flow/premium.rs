@@ -73,7 +73,25 @@ impl Auth {
             return fx;
         }
         if !verified {
-            return vec![self.err(uuid, "premium-not-verified", &Args::new())];
+            if arg.eq_ignore_ascii_case(&keyword) {
+                return vec![self.err(uuid, "premium-not-verified", &Args::new())];
+            }
+            // The owner proves premium with the next join through the official
+            // launcher: on PumboProx that join is not kept offline for a while.
+            if let Some(e) = self.throttled(uuid, now) {
+                return vec![e];
+            }
+            return match self.check_password(uuid, &mut acc, arg) {
+                Err(fx) => fx,
+                Ok(false) => self.wrong(uuid, now, "auth-wrong-password"),
+                Ok(true) => {
+                    acc.premium_check_until = now + PREMIUM_CHECK_MS;
+                    if let Err(fx) = self.save(uuid, &acc) {
+                        return fx;
+                    }
+                    vec![self.say(uuid, style::info(&self.lang, "premium-rejoin", &Args::new()))]
+                }
+            };
         }
         if arg.eq_ignore_ascii_case(&keyword) {
             let pending = self

@@ -252,7 +252,7 @@ impl PumboAuth {
         }
         let mut auth = Auth::new(cfg.settings(), lang, store);
         auth.look = look(&cfg, &aliases);
-        auth.others = others;
+        auth.set_others(others);
         if let Some(why) = &auth.store_error {
             log::error(&format!("PumboAuth: the database is not available, nobody can log in: {why}"));
         }
@@ -327,7 +327,7 @@ impl PumboAuth {
         let busy = self.with(|s| {
             s.auth.look = look(&cfg, &s.aliases);
             s.auth.reload(cfg.settings(), lang);
-            s.auth.others = others;
+            s.auth.set_others(others);
             s.auth.config_error = None;
             pumbo_auth_core::look::Busy::new(&s.auth.look, &s.auth.lang)
         });
@@ -501,8 +501,15 @@ impl PumboAuth {
             // player on a server got past the gates, so they are logged in.
             let Some(info) = players::get(id) else { return };
             let uuid = uuid_of(&info);
+            let join = JoinInfo {
+                uuid: uuid.clone(),
+                name: info.profile.name.clone(),
+                ip: strip_port(&info.connection.address),
+                authenticated: info.online_mode,
+                locale: info.settings.as_ref().map(|c| c.locale.clone()),
+            };
             let adopted = self.with(|s| {
-                s.auth.adopt(&uuid, &info.profile.name, &strip_port(&info.connection.address));
+                s.auth.adopt(&join);
                 s.by_uuid.insert(uuid.clone(), id);
                 s.players.insert(id, Seen { uuid: uuid.clone(), name: info.profile.name.clone(), ..Seen::default() });
             });
@@ -542,7 +549,7 @@ impl pumbo_sdk::Plugin for PumboAuth {
         let r = self.with(|s| {
             let key = name_key(&e.name);
             let held = s.players.values().find(|p| p.held && name_key(&p.name) == key).map(|p| p.uuid.clone());
-            (s.auth.pre_login(&e.name, "", &ip, held.as_deref(), now_ms()), s.auth.login_mode(&e.name))
+            (s.auth.pre_login(&e.name, "", &ip, held.as_deref(), now_ms()), s.auth.login_mode(&e.name, now_ms()))
         });
         match r {
             Some(((Entry::Refuse(t), fx), _)) => {

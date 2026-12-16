@@ -124,12 +124,19 @@ pub async fn hold(server: &Server, player: &Player) {
     visible(server, player, false);
 }
 
-/// Undoes [`hold`].
-pub async fn release(server: &Server, player: &Player) {
+/// Gives back the permission level from before the hold, unless someone
+/// changed it meanwhile (an `/op` during the hold stays).
+pub async fn restore_level(player: &Player) {
     let uuid = uuid_of(player);
-    if let Some(Some(level)) = super::state::with_levels(|m| m.remove(&uuid)) {
+    if let Some(Some(level)) = super::state::with_levels(|m| m.remove(&uuid))
+        && matches!(player.get_permission_level(), PermissionLevel::Zero)
+    {
         player.set_permission_level(level).await;
     }
+}
+
+/// Undoes the dark screen and the hiding of [`hold`], not the level.
+pub async fn release_view(server: &Server, player: &Player) {
     blind(player, false).await;
     visible(server, player, true);
 }

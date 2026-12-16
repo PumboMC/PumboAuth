@@ -708,11 +708,98 @@ fn config_errors_refuse_logins() {
 #[test]
 fn known_names_log_in_the_way_of_their_account() {
     let mut a = auth();
-    assert_eq!(a.login_mode("Steve"), None);
+    assert_eq!(a.login_mode("Steve", T0), None);
+    // played offline (an offline UUID): stays offline on the proxy
     register(&mut a);
-    assert_eq!(a.login_mode("steve"), Some(false));
+    assert_eq!(a.login_mode("steve", T0), Some(false));
     a.join(info("Notch", P, true), None, T0);
-    assert_eq!(a.login_mode("Notch"), Some(true));
+    assert_eq!(a.login_mode("Notch", T0), Some(true));
+    // nobody logged in yet (no UUID) or first seen online: the proxy decides
+    use crate::commands::{Sender, run};
+    let all = |_: &str| true;
+    let s = Sender { console: true, allowed: &all };
+    run(&mut a, &s, &["forceregister".into(), "Bob".into(), "secret123".into()], "test", T0);
+    assert_eq!(a.login_mode("Bob", T0), None);
+    let store = a.accounts().unwrap();
+    let mut alex = Account { name: "Alex".into(), hash: Some("h".into()), uuid: Some(P.into()), ..Account::default() };
+    store.put_account(&alex).unwrap();
+    assert_eq!(a.login_mode("Alex", T0), None);
+    // the owner proving premium: not kept offline for a while
+    alex.uuid = Some(U.into());
+    alex.premium_check_until = T0 + 1000;
+    store.put_account(&alex).unwrap();
+    assert_eq!(a.login_mode("Alex", T0), None);
+    assert_eq!(a.login_mode("Alex", T0 + 1000), Some(false));
     a.cfg.premium.enabled = false;
-    assert_eq!(a.login_mode("Notch"), None);
+    assert_eq!(a.login_mode("Notch", T0), None);
+}
+
+#[test]
+fn premium_from_an_offline_game_waits_for_a_mojang_login() {
+    let mut a = auth();
+    register(&mut a);
+    assert_eq!(a.login_mode("Steve", T0 + 5000), Some(false));
+    let fx = cmd(&mut a, "premium hunter22", T0 + 5000);
+    assert!(said(&fx)[0].contains("Rejoin with the official launcher"), "{fx:?}");
+    // ten minutes in which the proxy checks the name with Mojang
+    assert_eq!(a.login_mode("Steve", T0 + 6000), None);
+    assert_eq!(a.login_mode("Steve", T0 + 5000 + 600_000), Some(false));
+    // a wrong password sets nothing
+    let mut b = auth();
+    register(&mut b);
+    assert!(said(&cmd(&mut b, "premium wrongpass", T0 + 5000))[0].contains("Wrong password"));
+    assert_eq!(b.login_mode("Steve", T0 + 6000), Some(false));
+}
+
+#[test]
+fn a_player_kept_across_a_reload_keeps_language_and_premium() {
+    let mut a = auth();
+    register(&mut a);
+    a.leave(U);
+    a.others = vec![Lang::load(&[COMMON, crate::LANG], "pl", Some("prefix: \"A » \"\n")).0];
+    let mut j = info("Steve", P, true);
+    j.locale = Some("pl_pl".into());
+    a.adopt(&j);
+    assert!(a.knows(P) && !a.knows(U));
+    // premium: /premium asks the question at once, in Polish
+    let q = said(&a.command(P, "premium hunter22", T0 + 10_000).1)[0].clone();
+    assert!(q.contains("premium") && !q.contains("Rejoin"), "{q}");
+    // a reload with other languages finds the player's language again
+    let mut b = auth();
+    b.join(JoinInfo { locale: Some("pl_pl".into()), ..info("Alex", U, false) }, None, T0);
+    assert!(said(&b.command(U, "spawn", T0).1)[0].contains("Register first"));
+    b.set_others(vec![Lang::load(&[COMMON, crate::LANG], "pl", Some("prefix: \"A » \"\n")).0]);
+    assert!(said(&b.command(U, "spawn", T0 + 10).1)[0].contains("Najpierw załóż konto"));
+}
+
+#[test]
+fn a_held_player_is_not_counted_as_logged_in() {
+    let mut a = auth();
+    register(&mut a);
+    a.adopt(&info("Steve", U, false));
+    assert!(a.accounts().unwrap().was_logged_in(U, "Steve").unwrap());
+    // the same UUID held at the prompt again (a leave nobody saw): not logged in
+    let mut j = info("Steve", U, false);
+    j.ip = "9.9.9.9".into();
+    a.join(j, None, T0 + 10_000);
+    assert!(a.is_held(U));
+    assert!(!a.accounts().unwrap().was_logged_in(U, "Steve").unwrap());
+}
+
+#[test]
+fn a_shared_address_is_no_proof_of_the_owner() {
+    let mut a = auth();
+    let mut j = info("Steve", U, false);
+    j.ip = "::ffff:127.0.0.1".into();
+    a.join(j.clone(), None, T0);
+    assert!(finished(&cmd(&mut a, "register hunter22 hunter22", T0 + 1000)));
+    a.leave(U);
+    let store = a.accounts().unwrap();
+    for i in 0..20 {
+        store.record_failure(Counter::Account, "Steve", T0 + i, a.cfg.auth.account_window_ms()).unwrap();
+    }
+    // the account's last address is the shared one: the lock applies there too
+    a.join(j, None, T0 + 2000);
+    assert!(kicked(&cmd(&mut a, "login hunter22", T0 + 3000)).is_some());
+    assert!(shared_address("::ffff:127.0.0.1") && shared_address("[::1]:25565"));
 }

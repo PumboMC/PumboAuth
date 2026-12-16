@@ -42,7 +42,8 @@ impl Auth {
             return None;
         }
         let (_, ip) = self.names(uuid)?;
-        if acc.last_ip.as_deref().is_some_and(|last| ip_key_str(last) == ip_key_str(&ip)) {
+        // The owner's last address is no proof when everybody comes from it.
+        if !shared_address(&ip) && acc.last_ip.as_deref().is_some_and(|last| ip_key_str(last) == ip_key_str(&ip)) {
             return None;
         }
         let store = self.accounts()?;
