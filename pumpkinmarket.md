@@ -1,6 +1,4 @@
-Accounts and login for Pumpkin servers in offline mode. New players register with `/register`, returning ones log in with `/login`. Until then they wait at their spawn on a dark screen, hidden from others, unable to move or be hurt.
-
-> **Beta.** Try PumboAuth on a test server before you put players on it.
+Accounts and login for Pumpkin servers in offline mode. New players register with `/register`, returning ones log in with `/login`. Until then they wait where they are on a dark screen, unable to walk away, act or be hurt, without operator rights.
 
 ## Features
 
@@ -8,11 +6,12 @@ Accounts and login for Pumpkin servers in offline mode. New players register wit
 - **Sessions.** A player who comes back from the same address within 60 minutes skips the password.
 - **Two-factor login.** TOTP codes from any authenticator app, with recovery codes.
 - **Safe passwords.** Stored as argon2id and never written to the server log.
-- **Lockouts.** Too many wrong passwords block the address and the account for a few hours. New accounts per address are limited.
+- **Lockouts.** Too many wrong passwords block the address, and lock the account's password for other addresses. The owner still gets in. New accounts per address are limited.
 - **Nickname protection.** Length, allowed characters, blocked names and letter case.
 - **Countdown.** A boss bar shows the time left to log in.
-- **AuthMe import.** Takes over accounts from an AuthMe CSV export.
-- **Languages.** English and Polish built in, any other from `lang/<code>.yml`.
+- **Account lookup.** `/pa info <player>` shows what stops a player from logging in.
+- **Import.** Takes over accounts from a CSV export of another login plugin.
+- **Languages.** English and Polish built in, any other from `lang/<code>.yml`. Each player gets the language of their game.
 
 ## How it looks
 
@@ -54,7 +53,7 @@ Drop the file into `plugins/` and start the server. PumboAuth creates its config
 
 Each Pumpkin release loads only its own file:
 
-- Pumpkin 0.3.0+26.4-26.70: the file here, or `PumboAuth-Pumpkin-26.4-<version>.wasm` from GitHub
+- Pumpkin 0.3.0+26.4-26.70: the file here, or `PumboAuth-v<version>-for-Pumpkin-0.3.0.wasm` from GitHub
 
 The GitHub files are in the [latest release](https://github.com/PumboMC/PumboAuth/releases/latest). Files for Pumpkin 0.2.x and 0.1.0-dev are in the earlier releases.
 
