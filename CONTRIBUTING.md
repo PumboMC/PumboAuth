@@ -23,7 +23,7 @@ Rules belong in the core crate; the platform crates only connect it to Pumpkin o
 
 ## Building
 
-Every folder in `plugins/` has a `build.sh` that builds its `.wasm` files into a `dist/` folder and lists them at the end; the plugin's README says which file goes where. For example:
+Every folder in `plugins/` has a `build.sh` that builds its `.wasm` file into a `dist/` folder and lists it at the end; [Installation](docs/installation.md#building) says which file goes where. For example:
 
 ```sh
 plugins/pumbo-auth-pumpkin/build.sh
@@ -39,6 +39,8 @@ cargo clippy --all-targets -- -D warnings
 cargo test
 cargo deny check
 ```
+
+The Pumpkin build also has to pass clippy for its target: `cargo clippy -p pumbo-auth-pumpkin --target wasm32-wasip3 -- -D warnings`. The chat screens in `plugins/pumbo-auth-pumpkin/tests/snapshots/chat.txt` must fit the standard chat (320 px); after a change of a message, `PUMBO_SNAPSHOT_WRITE=1 cargo test -p pumbo-auth-pumpkin --test chat` writes them anew.
 
 ## Code style
 
