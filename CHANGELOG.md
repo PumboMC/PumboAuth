@@ -4,6 +4,8 @@ All notable changes to PumboAuth, one section per release. The format follows [K
 
 ## [Unreleased]
 
+## [1.0.0] - 2026-12-17
+
 ### Security
 
 - A player at the login prompt can no longer run `/pumboauth` commands, and on Pumpkin has no operator rights until the login.
@@ -80,7 +82,8 @@ No changes in PumboAuth; released with PumboPerms 0.1.2-beta.
 
 First public beta.
 
-[Unreleased]: https://github.com/PumboMC/PumboAuth/compare/v0.1.3-beta...HEAD
+[Unreleased]: https://github.com/PumboMC/PumboAuth/compare/v1.0.0...HEAD
+[1.0.0]: https://github.com/PumboMC/PumboAuth/compare/v0.1.3-beta...v1.0.0
 [0.1.3-beta]: https://github.com/PumboMC/PumboAuth/compare/v0.1.2-beta...v0.1.3-beta
 [0.1.2-beta]: https://github.com/PumboMC/PumboAuth/compare/v0.1.1-beta...v0.1.2-beta
 [0.1.1-beta]: https://github.com/PumboMC/PumboAuth/compare/v0.1.0-beta.1...v0.1.1-beta

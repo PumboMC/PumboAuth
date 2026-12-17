@@ -1,6 +1,6 @@
 # Manifest of PumboAuth for PumboProx (copy next to pumbo-auth.wasm in plugins/).
 id: pumbo-auth
-version: 0.1.3-beta
+version: 1.0.0
 api: "0.1"
 events: [pre-login, gate, virtual-input, disconnect, timer, command]
 short-name: auth             # /pumboauth; short commands (/auth, /auth) are in config.yml
