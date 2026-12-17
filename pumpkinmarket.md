@@ -49,6 +49,10 @@ From then on the password comes first, then the code.
 
 ![Logging in with two-factor login on](assets/market/2fa-login.webp)
 
+The whole login in the game: a wrong password, the code from the app, in.
+
+![Logging in with two-factor login in the game](assets/market/2fa-film.webp)
+
 ### For admins
 
 `/auth info <player>` shows how an account logs in, its last login and address, and the wrong passwords, so you see what stops a player from getting in.
