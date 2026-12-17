@@ -15,10 +15,6 @@
 </p>
 
 <p align="center">
-  <img src="assets/screens/register.png" alt="A new player is asked to register">
-</p>
-
-<p align="center">
   <img src="assets/market/2fa-film.webp" alt="Logging in with two-factor login in the game">
 </p>
 
